@@ -1,0 +1,106 @@
+name: Unison
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Unison.slnx -c Release
+      - run: dotnet test tests/Unison.Tests -c Release --no-build --filter "Speed=Fast|FullyQualifiedName~TimelineTests"
+
+  decoder:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64-posix nasm
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          bash build/Build-StudioVideo.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decoder
+          path: artifacts/studio-video/
+          if-no-files-found: error
+          retention-days: 1
+
+  package:
+    needs: [verify, decoder]
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: decoder
+          path: artifacts/studio-video
+      - name: Build and verify Windows downloads and NuGet packages
+        run: ./deploy/package-windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unison-windows
+          path: artifacts/distribution/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    concurrency: unison-publish
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unison-windows
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish packages and finalize the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          (cd downloads && sha256sum --check SHA256SUMS)
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            test "$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "Unison $tag"
+          fi
+          gh release upload "$tag" downloads/* -R "$GITHUB_REPOSITORY" --clobber
+          source="https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json"
+          dotnet nuget add source "$source" --name github --username "$GITHUB_ACTOR" --password "$GH_TOKEN" --store-password-in-clear-text
+          while IFS= read -r file; do
+            dotnet nuget push "packages/$file" --source github --api-key "$GH_TOKEN" --skip-duplicate
+          done < packages/order.txt
+          gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false

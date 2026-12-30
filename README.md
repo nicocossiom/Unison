@@ -25,8 +25,8 @@ The full project list is at the end of this file.
 
 ## Getting it
 
-**Packages.** Build the endpoints, libraries, test framework and project template locally.
-Use a project reference or a NuGet source containing the Unison packages you built.
+See [Windows releases and private NuGet packages](docs/github-releases.md) for the GitHub Actions workflow, downloads and feed access.
+
 Each package and app has its own version, raised only
 when it changes; which ones work together is decided by protocol numbers, not by versions
 ([docs/packages-and-versions.md](docs/packages-and-versions.md)).
@@ -34,8 +34,7 @@ when it changes; which ones work together is decided by protocol numbers, not by
 To try changes that are not released yet, `deploy/pack-local.ps1` packs every package into `artifacts/local-feed` as the
 patch after its version with `-dev` (`0.1.1-dev` after `0.1.0`) and adds that folder as the source `unison-local`. The
 version stays the same until the next release, so an app references it once and takes each new build on its next
-restore. `deploy/release.ps1` lists what changed since its last release; with `-Publish` it publishes every package and
-app whose version was raised (a token with the `api` scope; see its help).
+restore.
 
 An app can also reference the endpoint's
 project directly (`<ProjectReference Include="...\src\endpoint\WinForms\...csproj" />`), and
