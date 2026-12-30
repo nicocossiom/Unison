@@ -1,0 +1,104 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  x:Class="Unison.Studio.Views.JsonEditor"
+>
+  <UserControl.Styles>
+    <!-- The text box types and selects; the coloured text under it shows what it holds. -->
+    <Style Selector="TextBox.overlay">
+      <Setter Property="Foreground" Value="Transparent" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="SelectionForegroundBrush" Value="Transparent" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoft}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+    </Style>
+    <Style Selector="TextBox.overlay:pointerover">
+      <Setter Property="Foreground" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.overlay:focus">
+      <Setter Property="Foreground" Value="Transparent" />
+    </Style>
+    <Style Selector="TextBox.overlay /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.overlay:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="TextBox.overlay:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.completion ListBoxItem">
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Classes="inset" Padding="0" ClipToBounds="True">
+    <Grid ColumnDefinitions="Auto,*">
+      <!-- Line numbers, moved with the text as it scrolls. -->
+      <Border Background="{DynamicResource Panel}" ClipToBounds="True" Padding="10,10,8,10" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+        <TextBlock Name="Gutter" FontFamily="{StaticResource Mono}" TextAlignment="Right" Foreground="{DynamicResource Muted}">
+          <TextBlock.RenderTransform>
+            <TranslateTransform />
+          </TextBlock.RenderTransform>
+        </TextBlock>
+      </Border>
+      <ScrollViewer Name="Scroller" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Panel Name="Sheet" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <TextBlock Name="Coloured" FontFamily="{StaticResource Mono}" TextWrapping="NoWrap" />
+          <TextBox
+            Name="Box"
+            Classes="overlay"
+            FontFamily="{StaticResource Mono}"
+            AcceptsReturn="True"
+            AcceptsTab="False"
+            TextWrapping="NoWrap"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+          />
+          <Popup Name="Choices" Placement="AnchorAndGravity" PlacementAnchor="TopLeft" PlacementGravity="BottomRight" IsLightDismissEnabled="True">
+            <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource Radius}"
+                    BoxShadow="0 4 16 0 #50000000" MinWidth="260" MaxWidth="460" TextElement.FontSize="13">
+              <DockPanel>
+                <!-- What the choice shown does. -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="10,8"
+                        IsVisible="{Binding #ChoiceList.((vm:JsonCompletion)SelectedItem).Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+                  <TextBlock Name="ChoiceDescription" Classes="muted" FontSize="12" TextWrapping="Wrap"
+                             Text="{Binding #ChoiceList.((vm:JsonCompletion)SelectedItem).Description, FallbackValue=''}" />
+                </Border>
+              <ListBox Name="ChoiceList" Classes="completion" Background="Transparent" MaxHeight="220">
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="vm:JsonCompletion">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <TextBlock Text="{Binding Label}" FontFamily="{StaticResource Mono}" FontSize="13" />
+                      <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{Binding Detail}" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              </DockPanel>
+            </Border>
+          </Popup>
+          <!-- What the key under the pointer does. -->
+          <Popup Name="Hint" Placement="AnchorAndGravity" PlacementAnchor="TopLeft" PlacementGravity="BottomRight">
+            <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="{StaticResource Radius}"
+                    BoxShadow="0 4 16 0 #50000000" Padding="10,8" MaxWidth="420">
+              <StackPanel Spacing="4">
+                <TextBlock Name="HintTitle" FontWeight="SemiBold" FontSize="13" />
+                <TextBlock Name="HintText" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </Popup>
+        </Panel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

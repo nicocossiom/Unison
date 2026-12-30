@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- A small suite of the Avalonia sample that the Studio's UI tests send to a server and run: two tests that pass
+         and one that fails on purpose. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <UnisonApp Include="sample" Project="../../samples/AutomationSample.Avalonia/AutomationSample.Avalonia.csproj" Framework="net10.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/driver/Driver/Unison.Driver.csproj" />
+    <ProjectReference
+      Include="../../src/driver/Generators/Unison.Driver.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+  <Import Project="../../src/driver/Testing/build/Unison.Testing.targets" />
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Unison.Studio.Browser</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <!-- The server's records travel as reflection-serialized JSON; trimming would remove what that needs. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <PublishTrimmed>false</PublishTrimmed>
+    <Description>Unison Studio in a browser: a client of shared automation servers, served as static files.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="12.1.6" />
+    <!-- Skia and HarfBuzz web libraries that Emscripten's linker of the SDK accepts. -->
+    <PackageReference Include="SkiaSharp" Version="4.157.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.157.0" />
+    <PackageReference Include="HarfBuzzSharp" Version="14.4.0.200" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="14.4.0.200" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Studio/Unison.Studio.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(VideoLab)' == 'true'">
+    <Compile Include="../../../../tests/VideoLab/BrowserProbe.cs.txt" Link="BrowserProbe.cs" />
+  </ItemGroup>
+</Project>

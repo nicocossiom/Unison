@@ -1,0 +1,94 @@
+# This repository's own pipeline: checks every change on Windows (where the endpoints, the host and the desktop
+# Studio run), builds the Studio for each platform, and on a tag publishes the packages other projects use (the
+# endpoints, the driver, the test package and the templates) to this project's GitLab package registry.
+# Not active until copied to .gitlab-ci.yml at the root, once runners are agreed: a Linux runner with Docker, and a
+# Windows runner tagged "windows" with the .NET SDK of global.json, the Android workload and an interactive desktop
+# session (UI tests drive real windows).
+
+stages: [build, test, publish]
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  PACKAGES: >-
+    src/endpoint/Loader/Unison.Loader.csproj
+    src/abstractions/Unison.Abstractions.csproj
+    src/protocol/Unison.Protocol.csproj
+    src/endpoint/WinForms/Unison.Endpoint.WinForms.csproj
+    src/endpoint/Adapters.FormsEx/Unison.Adapters.FormsEx.csproj
+    src/endpoint/Avalonia/Unison.Endpoint.Avalonia.csproj
+    src/driver/Testing/Unison.Testing.csproj
+    src/driver/Templates/Unison.Templates.csproj
+
+# ---- Build ----------------------------------------------------------------------------------------------------------
+
+pack:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - VERSION="${CI_COMMIT_TAG#v}"; VERSION="${VERSION:-0.1.0-ci.$CI_PIPELINE_IID}"
+    - for project in $PACKAGES; do dotnet pack "$project" -c Release -o packages -p:Version="$VERSION" -p:EnableWindowsTargeting=true; done
+  artifacts:
+    paths: [packages/]
+
+windows:
+  stage: build
+  tags: [windows]
+  script:
+    - dotnet build Unison.slnx -c Release
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - "src/*/bin/Release/"
+      - "tools/*/bin/Release/"
+      - "tests/*/bin/Release/"
+      - "samples/*/bin/Release/"
+
+studio:
+  stage: build
+  tags: [windows]
+  script:
+    - dotnet publish src/apps/Studio/Desktop -c Release -r win-x64 --self-contained -o studio/desktop
+    - dotnet publish src/apps/Studio/Browser -c Release -o studio/web
+    - dotnet publish src/apps/Studio/Android -c Release -o studio/android
+  artifacts:
+    name: "studio-$CI_COMMIT_SHORT_SHA"
+    paths: [studio/]
+
+# ---- Test -----------------------------------------------------------------------------------------------------------
+
+# The library, the server and the test model; timing tests can be slow on a loaded runner, so a failure is retried.
+unit-tests:
+  stage: test
+  tags: [windows]
+  needs: [windows]
+  retry: 1
+  script:
+    - dotnet test tests/Unison.Tests -c Release --no-build --logger "trx;LogFileName=unit.trx" --results-directory results
+  artifacts:
+    when: always
+    paths: [results/]
+
+# The Avalonia endpoint against its sample app, on the runner's desktop.
+avalonia-tests:
+  stage: test
+  tags: [windows]
+  needs: [windows]
+  retry: 1
+  script:
+    - dotnet test tests/Unison.Avalonia.Tests -c Release --no-build --logger "trx;LogFileName=avalonia.trx" --results-directory results
+  artifacts:
+    when: always
+    paths: [results/]
+
+# ---- Publish --------------------------------------------------------------------------------------------------------
+
+publish:
+  stage: publish
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  needs: [pack, unit-tests, avalonia-tests]
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - dotnet nuget add source "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/nuget/index.json" --name gitlab --username gitlab-ci-token --password "$CI_JOB_TOKEN" --store-password-in-clear-text
+    - dotnet nuget push "packages/*.nupkg" --source gitlab

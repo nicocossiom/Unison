@@ -1,0 +1,102 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.MonitorView"
+  x:DataType="vm:MonitorViewModel"
+>
+  <UserControl.Styles>
+    <Style Selector="v|LineChart">
+      <Setter Property="Height" Value="110" />
+      <Setter Property="Stroke" Value="{DynamicResource Ink}" />
+      <Setter Property="SecondStroke" Value="{DynamicResource Muted}" />
+      <Setter Property="Grid" Value="{DynamicResource Line}" />
+      <Setter Property="Text" Value="{DynamicResource Muted}" />
+      <Setter Property="Tip" Value="{DynamicResource Raised}" />
+    </Style>
+    <Style Selector="Border.swatch">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="CornerRadius" Value="2" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <TextBlock Classes="muted" Text="{x:Static loc:UiText.MeasuringTheFirstFiguresComeInA}" IsVisible="{Binding !HasSamples}" Margin="0,4" />
+    <UniformGrid Columns="{Binding $parent[v:MonitorView].Columns}" Margin="-8" IsVisible="{Binding HasSamples}">
+      <Border Classes="card" Margin="8">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.ProcessorHeading}" />
+          <TextBlock Classes="metric" Text="{Binding CpuNow}" />
+          <TextBlock Classes="muted small" Text="{Binding CpuAbout}" />
+          <v:LineChart Data="{Binding Cpu}" Margin="0,6,0,0" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Margin="8">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.MemoryHeading}" />
+          <TextBlock Classes="metric" Text="{Binding MemoryNow}" />
+          <TextBlock Classes="muted small" Text="{Binding MemoryOf}" />
+          <v:LineChart Data="{Binding Memory}" Margin="0,6,0,0" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Margin="8">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.NetworkHeading}" />
+          <StackPanel Orientation="Horizontal" Spacing="18">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="swatch" Background="{DynamicResource Ink}" VerticalAlignment="Center" />
+              <TextBlock Classes="metric" FontSize="20" Text="{Binding ReceivedNow}" />
+              <TextBlock Classes="muted" Text="{x:Static loc:UiText.In}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="swatch" Background="{DynamicResource Muted}" VerticalAlignment="Center" />
+              <TextBlock Classes="metric" FontSize="20" Text="{Binding SentNow}" />
+              <TextBlock Classes="muted" Text="{x:Static loc:UiText.Out}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <TextBlock Classes="muted small" Text="{x:Static loc:UiText.EveryNetworkAdapter}" />
+          <v:LineChart Data="{Binding Network}" Margin="0,6,0,0" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Margin="8">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.DisksHeading}" />
+          <TextBlock Classes="muted" Text="{x:Static loc:UiText.NoFixedDisks}" IsVisible="{Binding !Disks.Count}" />
+          <ItemsControl ItemsSource="{Binding Disks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:DiskRow">
+                <StackPanel Spacing="4" Margin="0,0,0,12">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding Text}" VerticalAlignment="Center" />
+                  </Grid>
+                  <ProgressBar
+                    Value="{Binding Percent}"
+                    Maximum="100"
+                    Height="8"
+                    MinHeight="8"
+                    CornerRadius="4"
+                    Classes.full="{Binding Full}"
+                    ToolTip.Tip="{Binding Percent, StringFormat={x:Static loc:UiText.CapacityFormat}}"
+                  >
+                    <ProgressBar.Styles>
+                      <Style Selector="ProgressBar">
+                        <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+                        <Setter Property="Background" Value="{DynamicResource Raised}" />
+                      </Style>
+                      <Style Selector="ProgressBar.full">
+                        <Setter Property="Foreground" Value="{DynamicResource Fail}" />
+                      </Style>
+                    </ProgressBar.Styles>
+                  </ProgressBar>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </UniformGrid>
+  </Panel>
+</UserControl>

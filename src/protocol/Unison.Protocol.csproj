@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Unison.Protocol</RootNamespace>
+    <Description>The contract between an app's automation endpoint and the driver that uses it: the interfaces called over JSON-RPC and the records they carry.</Description>
+    <PackageTags>winforms automation testing json-rpc</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unison.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contracts' client proxies and their shapes as RPC targets are generated at build time. -->
+    <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+    <PackageReference Include="PolyType" Version="1.4.1" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    DevBuild=true (deploy/pack-local.ps1): each project gets the patch after its own version, with -dev (0.5.1-dev after
+    0.5.0), so a package's references to the others name their dev builds too.
+  -->
+  <PropertyGroup Condition="'$(DevBuild)' == 'true'">
+    <Version>$([System.Version]::Parse($(Version)).Major).$([System.Version]::Parse($(Version)).Minor).$([MSBuild]::Add($([System.Version]::Parse($(Version)).Build), 1))-dev</Version>
+  </PropertyGroup>
+</Project>

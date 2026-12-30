@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Unison.Server</AssemblyName>
+    <RootNamespace>Unison.Server</RootNamespace>
+    <Description>The automation server: keeps suites and results, runs them on lab computers and virtual machines, as a person's own server or a shared service; readies lab computers over SSH and builds virtual machine templates.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- Published for a runtime, it is compiled ahead of time. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishAot>true</PublishAot>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unison.Tests" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <!-- A shared server runs as a Windows service. -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />
+    <ProjectReference Include="../../driver/Driver/Unison.Driver.csproj" />
+    <ProjectReference Include="../Client/Unison.Client.csproj" />
+    <!-- Carried in its folder as host\: the server starts it on its own desktop and copies it to lab computers. -->
+    <ProjectReference
+      Include="../Host/Unison.Host.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      SkipGetTargetFrameworkProperties="true"
+      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier"
+      Condition="'$(OS)' == 'Windows_NT'"
+    />
+  </ItemGroup>
+  <Target Name="HostFiles">
+    <ItemGroup>
+      <HostFile
+        Include="../Host/bin/$(Configuration)/net48/**/*"
+        Exclude="../Host/bin/$(Configuration)/net48/**/*.pdb;../Host/bin/$(Configuration)/net48/**/*.xml"
+      />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyHost" AfterTargets="Build" DependsOnTargets="HostFiles" Condition="'$(OS)' == 'Windows_NT'">
+    <Copy
+      SourceFiles="@(HostFile)"
+      DestinationFiles="@(HostFile->'$(OutDir)host/%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+    />
+  </Target>
+  <Target Name="PublishHost" AfterTargets="Publish" DependsOnTargets="HostFiles" Condition="'$(OS)' == 'Windows_NT'">
+    <Copy
+      SourceFiles="@(HostFile)"
+      DestinationFiles="@(HostFile->'$(PublishDir)host/%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+    />
+  </Target>
+  <!-- Keep the two payloads separate so provisioning transfers only the selected runtime. -->
+  <Target Name="PublishAvaloniaHost" AfterTargets="PublishHost"
+          Condition="'$(OS)' == 'Windows_NT' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <Exec Command="dotnet publish &quot;$(MSBuildProjectDirectory)/../Host/Avalonia&quot; -c $(Configuration) -r win-x64 --self-contained true -p:HostNative=$(PublishAot) -p:DebugType=none -o &quot;$(PublishDir)host-avalonia&quot;" />
+    <Delete Files="$(PublishDir)host-avalonia/Unison.Host.Avalonia.pdb" />
+  </Target>
+  <ItemGroup Condition="'$(IncludeVideoWorker)' == 'true'">
+    <WorkerFile Include="UnisonTranscoder.exe;avcodec-62.dll;avutil-60.dll;swscale-9.dll;libwinpthread-1.dll;FFmpeg-BUILD;FFmpeg-LICENSE;mingw-LICENSE" />
+    <WorkerFile Include="UnisonVideo.dll" Condition="Exists('../../../artifacts/video-worker/UnisonVideo.dll')" />
+    <Content Include="@(WorkerFile->'../../../artifacts/video-worker/%(Identity)')" Link="video-worker/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckVideoWorker" BeforeTargets="PrepareForBuild" Condition="'$(IncludeVideoWorker)' == 'true'">
+    <Error Condition="!Exists('../../../artifacts/video-worker/%(WorkerFile.Identity)')"
+           Text="Missing %(WorkerFile.Identity). Build the optional video worker with build/Build-VideoWorker.sh first." />
+  </Target>
+</Project>

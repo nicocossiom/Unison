@@ -1,0 +1,12 @@
+Before   slow     slowed=100 recovered=0 medianMs=-1 within2s=0 queueP95ms=257 lossPct=9.66 kbps=360 switches=5.8 wallMs=367
+Before   medium   slowed=100 recovered=85 medianMs=4025 within2s=23 queueP95ms=177 lossPct=0.74 kbps=852 switches=3.0 wallMs=139
+Before   steady   slowed=0 recovered=100 medianMs=0 within2s=100 queueP95ms=52 lossPct=0.00 kbps=3914 switches=0.0 wallMs=202
+Before   step     slowed=100 recovered=100 medianMs=1400 within2s=98 queueP95ms=56 lossPct=0.89 kbps=2702 switches=3.0 wallMs=162
+Before   repeat   slowed=100 recovered=100 medianMs=400 within2s=100 queueP95ms=59 lossPct=1.37 kbps=2645 switches=5.6 wallMs=214
+Before   loss     slowed=100 recovered=100 medianMs=1200 within2s=95 queueP95ms=54 lossPct=1.81 kbps=2551 switches=3.1 wallMs=249
+After    slow     slowed=100 recovered=0 medianMs=-1 within2s=0 queueP95ms=165 lossPct=4.52 kbps=317 switches=1.0 wallMs=145
+After    medium   slowed=0 recovered=0 medianMs=-1 within2s=0 queueP95ms=119 lossPct=0.00 kbps=1064 switches=1.0 wallMs=199
+After    steady   slowed=0 recovered=100 medianMs=0 within2s=100 queueP95ms=52 lossPct=0.00 kbps=3963 switches=0.0 wallMs=248
+After    step     slowed=100 recovered=100 medianMs=700 within2s=100 queueP95ms=54 lossPct=0.77 kbps=2848 switches=2.0 wallMs=173
+After    repeat   slowed=100 recovered=100 medianMs=1100 within2s=100 queueP95ms=58 lossPct=1.18 kbps=2777 switches=4.0 wallMs=300
+After    loss     slowed=100 recovered=100 medianMs=700 within2s=98 queueP95ms=53 lossPct=1.72 kbps=2673 switches=2.1 wallMs=247

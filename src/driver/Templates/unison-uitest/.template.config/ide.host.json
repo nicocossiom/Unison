@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json.schemastore.org/ide.host",
+  "icon": "icon.png",
+  "symbolInfo": [
+    {
+      "id": "app",
+      "name": {
+        "text": "App name"
+      },
+      "isVisible": true,
+      "description": {
+        "text": "The name tests launch the app under test by."
+      }
+    },
+    {
+      "id": "appPath",
+      "name": {
+        "text": "App path"
+      },
+      "isVisible": true,
+      "description": {
+        "text": "Path to the application project relative to the test project."
+      }
+    },
+    {
+      "id": "control",
+      "name": {
+        "text": "Control name"
+      },
+      "isVisible": true,
+      "description": {
+        "text": "The automation name of a control whose text the example test reads."
+      }
+    },
+    {
+      "id": "driver",
+      "name": {
+        "text": "Driver project"
+      },
+      "isVisible": true,
+      "description": {
+        "text": "Path to Unison.Driver.csproj to build against. Empty uses the NuGet package."
+      }
+    },
+    {
+      "id": "assistantNotes",
+      "name": {
+        "text": "Notes for coding assistants"
+      },
+      "isVisible": true,
+      "description": {
+        "text": "AGENTS.md, CLAUDE.md and the skills for writing and running tests, for Claude Code, Codex and other assistants."
+      }
+    }
+  ]
+}

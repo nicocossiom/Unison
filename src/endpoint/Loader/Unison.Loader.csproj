@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <Description>Starts an optional, separately installed Unison automation runtime.</Description>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Unison.Host</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <TargetFramework Condition="('$(OS)' == 'Windows_NT' and '$(RuntimeIdentifier)' == '') or $(RuntimeIdentifier.StartsWith('win-'))"
+      >net10.0-windows</TargetFramework>
+    <LinuxHost
+      Condition="$(RuntimeIdentifier.StartsWith('linux-')) or ('$(RuntimeIdentifier)' == '' and $([MSBuild]::IsOSPlatform('Linux')))"
+      >true</LinuxHost>
+    <DefineConstants Condition="'$(LinuxHost)' == 'true'">$(DefineConstants);LINUX_HOST</DefineConstants>
+    <PublishAot Condition="'$(HostNative)' == 'true'">true</PublishAot>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>../host.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Unison.Host.Core.csproj" />
+    <ProjectReference
+      Include="../Platform.Windows/Unison.Host.Platform.Windows.csproj"
+      Condition="'$(TargetFramework)' == 'net10.0-windows'"
+    />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Win32" Version="12.1.6" Condition="'$(TargetFramework)' == 'net10.0-windows'" />
+    <PackageReference Include="Avalonia.X11" Version="12.1.6" Condition="'$(LinuxHost)' == 'true'" />
+    <PackageReference
+      Include="Avalonia.Desktop"
+      Version="12.1.6"
+      Condition="'$(TargetFramework)' != 'net10.0-windows' and '$(LinuxHost)' != 'true'"
+    />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <EmbeddedResource Include="../host.ico" LogicalName="host.ico" />
+  </ItemGroup>
+  <Import Project="../../../../build/Video.targets" />
+  <Target Name="FilterHostPayload" AfterTargets="ComputeFilesToPublish" Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <!-- The native Host excludes WPF below. Omit its private native dependencies as well. -->
+      <ResolvedFileToPublish
+        Remove="@(ResolvedFileToPublish)"
+        Condition="'$(HostNative)' == 'true' and '$(TargetFramework)' == 'net10.0-windows' and $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^(D3DCompiler_47|PenImc|PresentationNative|vcruntime140|wpfgfx)_cor3[.]dll$'))"
+      />
+      <ResolvedFileToPublish
+        Remove="@(ResolvedFileToPublish)"
+        Condition="'%(Extension)' == '.pdb' or '%(Extension)' == '.xml' or ('$(TargetFramework)' == 'net10.0-windows' and '%(Filename)%(Extension)' == 'av_libglesv2.dll')"
+      />
+    </ItemGroup>
+  </Target>
+  <!-- The desktop runtime pack also supplies WPF. DirectWriteForwarder is mixed-mode
+       C++/CLI and cannot initialize inside a native executable. This Host never uses WPF. -->
+  <Target
+    Name="ExcludeWpfFromHostAot"
+    AfterTargets="ComputeIlcCompileInputs"
+    Condition="'$(HostNative)' == 'true' and '$(TargetFramework)' == 'net10.0-windows'"
+  >
+    <ItemGroup>
+      <IlcReference
+        Remove="@(IlcReference)"
+        Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(DirectWriteForwarder|Presentation.*|ReachFramework|System[.]Windows[.]Controls[.]Ribbon|System[.]Windows[.]Presentation|System[.]Xaml|System[.]Printing|UIAutomation.*|WindowsBase)$'))"
+      />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
+    <RootNamespace>Unison.Host</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Unison.Host.Core.csproj" />
+    <InternalsVisibleTo Include="Unison.Tests" />
+    <InternalsVisibleTo Include="VideoLab" />
+    <InternalsVisibleTo Include="Unison.Host" />
+    <InternalsVisibleTo Include="Unison.Host.Avalonia" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(VideoLabMotion)' == 'true' and '$(TargetFramework)' == 'net10.0-windows'">
+    <DefineConstants>$(DefineConstants);VIDEOLAB_MOTION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(VideoLabMotion)' == 'true' and '$(TargetFramework)' == 'net10.0-windows'">
+    <Compile Include="../../../../tests/VideoLab/LabMotion.cs" />
+  </ItemGroup>
+</Project>

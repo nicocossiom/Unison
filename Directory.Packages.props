@@ -1,0 +1,6 @@
+<Project>
+  <!-- Package versions are written in each project. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

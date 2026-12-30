@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices.JavaScript;
+using System.Threading.Tasks;
+using System.Threading;
+using Unison.Client;
+using Avalonia.Media.Imaging;
+using Unison.Machine;
+
+namespace Unison.Studio.Browser;
+
+internal static partial class BrowserProbe
+{
+    [JSExport]
+    internal static async Task<string> Check(string encoded)
+    {
+        using var decoder = new BrowserDecoder();
+        List<string> sizes = [];
+        foreach (var group in encoded.Split(';'))
+        {
+            List<ScreenFrame> frames = [];
+            foreach (var packet in group.Split(','))
+                frames.Add(new ScreenFrame(frames.Count + 1, frames.Count, Convert.FromBase64String(packet)));
+            await decoder.DecodeAsync(new ScreenMoment(null, frames, 0, frames.Count));
+            using var picture = decoder.Render();
+            Verify(picture);
+            sizes.Add(picture.PixelSize.ToString());
+        }
+        return string.Join(" / ", sizes);
+    }
+
+    private static unsafe void Verify(WriteableBitmap bitmap)
+    {
+        using var buffer = bitmap.Lock();
+        byte* start = (byte*)buffer.Address;
+        for (int y = 0; y < buffer.Size.Height; y += 8)
+            for (int x = 0; x < buffer.Size.Width; x += 8)
+                if (start[y * buffer.RowBytes + x * 4] != *start) return;
+        throw new Exception("Uniform image");
+    }
+
+    [JSExport]
+    internal static async Task<int> Live(int port, int pid, int endpoint)
+    {
+        try { return await Watch(port, pid, endpoint); }
+        catch (Exception e) { throw new Exception(e.GetBaseException().ToString()); }
+    }
+
+    private static async Task<int> Watch(int port, int pid, int endpoint)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var client = await ServerClient.ConnectAsync($"127.0.0.1:{port}", cancellation: timeout.Token);
+        var files = await client.Server.RunFilesAsync("run", timeout.Token);
+        string entry = files.Where(f => f.Path.Contains("/recordings/") && f.Path.EndsWith(".json"))
+            .OrderBy(f => f.ModifiedUtc).Last().Path;
+        var replay = await client.Server.RecordingMomentAsync("run", entry, 0, long.MaxValue, timeout.Token);
+        using (var player = new BrowserDecoder())
+        {
+            await player.DecodeAsync(replay);
+            using var picture = player.Render();
+            Verify(picture);
+        }
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.RunChanged += run => changed.TrySetResult();
+        await client.Server.SetRunVideoQualityAsync("run", "12,1920,89", timeout.Token);
+        await changed.Task.WaitAsync(timeout.Token);
+        var key = await client.Server.OpenPreviewAsync("run", "lab", pid, endpoint, 720, timeout.Token);
+        using var decoder = new BrowserDecoder();
+        int count = 0;
+        try
+        {
+            await client.WatchRecordingAsync(key!, async moment =>
+            {
+                await decoder.DecodeAsync(moment);
+                using var picture = decoder.Render();
+                Verify(picture);
+                if (picture.PixelSize.Height != 720) throw new Exception("Wrong height");
+                if (++count == 12) timeout.Cancel();
+            }, timeout.Token);
+        }
+        catch (OperationCanceledException) when (count == 12) { }
+        if (count != 12) throw new Exception("Early close");
+        return count;
+    }
+}

@@ -1,0 +1,854 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.ShellView"
+  x:DataType="vm:MainViewModel"
+  Background="{DynamicResource Canvas}"
+>
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:HomeViewModel">
+      <v:HomeView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:RunViewModel">
+      <v:RunView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:TestsViewModel">
+      <v:TestsView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ResultsViewModel">
+      <v:ResultsView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ComputersViewModel">
+      <v:ComputersView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:AppsViewModel">
+      <v:AppsView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:AdminViewModel">
+      <v:AdminView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel">
+      <v:SettingsView />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ServersViewModel">
+      <v:ServersView />
+    </DataTemplate>
+    <!-- A run in a list: its state as a dot, what and where, and when. -->
+    <DataTemplate DataType="vm:RunRow">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+        <Border Classes="dot" Classes.pass="{Binding Passed}" Classes.fail="{Binding Failed}" Margin="2,0,12,0" />
+        <StackPanel Grid.Column="1">
+          <TextBlock Text="{Binding Run.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted small" Text="{Binding Where}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Margin="10,0,0,0">
+          <TextBlock Text="{Binding State}" HorizontalAlignment="Right" />
+          <TextBlock Classes="muted small" Text="{Binding When}" HorizontalAlignment="Right" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+    <!-- A computer's screen, live. -->
+    <!-- A computer's desktop: live with its mouse and keyboard to take where the platform can reach its host, else pictures. -->
+    <DataTemplate DataType="vm:ScreenViewModel">
+      <Border Classes="card" Padding="0" ClipToBounds="True" BorderBrush="{DynamicResource Line}" Classes.control="{Binding InControl}">
+        <Border.Styles>
+          <Style Selector="Border.control">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+          </Style>
+        </Border.Styles>
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,6">
+            <PathIcon Data="{StaticResource Icon.Computer}" Classes="small muted" />
+            <TextBlock
+              Grid.Column="1"
+              Text="{Binding Computer}"
+              Margin="8,0,0,0"
+              FontWeight="SemiBold"
+              TextTrimming="CharacterEllipsis"
+              VerticalAlignment="Center"
+            />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <Button
+                Name="WatchScreen"
+                Classes="ghost"
+                MinHeight="28"
+                Padding="10,2"
+                IsVisible="{Binding !Watching}"
+                Command="{Binding ToggleWatchingCommand}"
+                ToolTip.Tip="{x:Static loc:UiText.StartLiveDesktopPreview}"
+              >
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource Icon.Eye}" Classes="small" />
+                  <TextBlock Classes="small" Text="{x:Static loc:UiText.Watch}" />
+                </StackPanel>
+              </Button>
+              <Button
+                Name="ToggleScreenSize"
+                Classes="ghost"
+                MinHeight="28"
+                Padding="10,2"
+                IsVisible="{Binding Watching}"
+                Command="{Binding ToggleLargeCommand}"
+                ToolTip.Tip="{x:Static loc:UiText.ToggleCompactOrExpandedDesktopSize}"
+              >
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource Icon.Maximize}" Classes="small" IsVisible="{Binding !Large}" />
+                  <PathIcon Data="{StaticResource Icon.Restore}" Classes="small" IsVisible="{Binding Large}" />
+                  <TextBlock Classes="small" Text="{Binding SizeButtonText}" />
+                </StackPanel>
+              </Button>
+              <ToggleButton
+                Name="TakeControl"
+                Classes="ghost"
+                MinHeight="28"
+                Padding="10,2"
+                IsVisible="{Binding CanShowControl}"
+                IsChecked="{Binding WantControl}"
+                ToolTip.Tip="{x:Static loc:UiText.UseThisComputerSMouseAndKeyboard}"
+              >
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Control}" Classes="small" />
+                  <TextBlock Classes="small" Text="{x:Static loc:UiText.TakeControl}" IsVisible="{Binding !InControl}" />
+                  <TextBlock Classes="small" Text="{x:Static loc:UiText.GiveBack}" IsVisible="{Binding InControl}" />
+                </StackPanel>
+              </ToggleButton>
+              <Button
+                Name="HideScreen"
+                Classes="ghost"
+                MinHeight="28"
+                Padding="10,2"
+                IsVisible="{Binding Watching}"
+                Command="{Binding ToggleWatchingCommand}"
+                ToolTip.Tip="{x:Static loc:UiText.HideLiveDesktopAndStopStreaming}"
+              >
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+                  <TextBlock Classes="small" Text="{x:Static loc:UiText.Hide}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+          <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*" Margin="12,0,12,6" IsVisible="{Binding Watching}">
+            <TextBlock Classes="small" Text="{x:Static loc:UiText.Resolution}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox Grid.Column="1" Name="DesktopResolution" ItemsSource="{Binding Resolutions}"
+                      SelectedItem="{Binding Resolution, Mode=TwoWay}" MinWidth="100"
+                      ToolTip.Tip="{x:Static loc:UiText.AutoFollowsThePanelAndConnectionNative}" />
+            <TextBlock Grid.Column="2" Classes="small" Margin="8,0,0,0" VerticalAlignment="Center"
+                       TextWrapping="Wrap" Text="{Binding ControlText}" IsVisible="{Binding ControlText.Length}" />
+          </Grid>
+          <Panel Grid.Row="2">
+            <TextBlock
+              Classes="muted small"
+              Margin="12,0,12,10"
+              Text="{x:Static loc:UiText.LiveDesktopHiddenClickWatchToPreview}"
+              IsVisible="{Binding !Watching}"
+            />
+            <v:DesktopView
+              Screen="{Binding}"
+              IsVisible="{Binding Watching}"
+              Height="{Binding Large, Converter={x:Static v:ScreenHeight.Instance}}"
+            />
+          </Panel>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <UserControl.Resources>
+    <!-- An area in a phone's bottom bar: its icon above its name. -->
+    <DataTemplate x:Key="BottomItem" DataType="vm:NavItem">
+      <RadioButton
+        Classes="nav"
+        GroupName="bottom"
+        IsChecked="{Binding Current}"
+        Padding="0,8"
+        Margin="2,4"
+        AutomationProperties.Name="{Binding Label}"
+      >
+        <StackPanel Spacing="4">
+          <PathIcon Data="{Binding Icon, Converter={x:Static v:IconConverter.Instance}}" HorizontalAlignment="Center" />
+          <TextBlock Text="{Binding CompactLabel}" FontSize="11" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </RadioButton>
+    </DataTemplate>
+    <!-- The server switcher: every server known, adding one, managing them. -->
+    <MenuFlyout x:Key="ServerMenu" Placement="BottomEdgeAlignedLeft">
+      <MenuItem Header="{x:Static loc:UiText.Servers}" IsEnabled="False" />
+      <MenuItem Name="ManageServers" Header="{x:Static loc:UiText.ManageServersPrompt}" Command="{Binding ShowCommand}" CommandParameter="servers">
+        <MenuItem.Icon>
+          <PathIcon Data="{StaticResource Icon.Server}" Classes="small" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Name="AddServerItem" Header="{x:Static loc:UiText.AddAServerPrompt}" Command="{Binding OpenAddServerCommand}">
+        <MenuItem.Icon>
+          <PathIcon Data="{StaticResource Icon.Add}" Classes="small" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <MenuItem Name="ConnectAgain" Header="{x:Static loc:UiText.ConnectAgain}" Command="{Binding ReconnectCommand}">
+        <MenuItem.Icon>
+          <PathIcon Data="{StaticResource Icon.Refresh}" Classes="small" />
+        </MenuItem.Icon>
+      </MenuItem>
+    </MenuFlyout>
+    <!-- The account menu: who is signed in, where, and signing out. -->
+    <Flyout x:Key="AccountMenu" Placement="BottomEdgeAlignedRight">
+      <StackPanel Width="260" Spacing="10" Margin="4">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AccentSoft}">
+            <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Info.User, FallbackValue='Not signed in'}" FontWeight="SemiBold" />
+            <TextBlock Classes="muted small" Text="{Binding Current.DisplayName, FallbackValue=''}" />
+          </StackPanel>
+        </StackPanel>
+        <Border Classes="chip accent" HorizontalAlignment="Left" IsVisible="{Binding IsAdmin}">
+          <TextBlock Classes="small" Text="{x:Static loc:UiText.AdminOfThisServer}" />
+        </Border>
+        <Border Classes="divider" />
+        <Button
+          Classes="ghost"
+          HorizontalAlignment="Stretch"
+          HorizontalContentAlignment="Left"
+          Command="{Binding OpenSettingsCommand}"
+          CommandParameter="account"
+        >
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Data="{StaticResource Icon.Account}" Classes="small" />
+            <TextBlock Text="{x:Static loc:UiText.Account}" />
+          </StackPanel>
+        </Button>
+        <Button
+          Classes="ghost"
+          HorizontalAlignment="Stretch"
+          HorizontalContentAlignment="Left"
+          Command="{Binding ShowCommand}"
+          CommandParameter="settings"
+        >
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Data="{StaticResource Icon.Settings}" Classes="small" />
+            <TextBlock Text="{x:Static loc:UiText.Settings}" />
+          </StackPanel>
+        </Button>
+        <Button
+          Classes="ghost"
+          HorizontalAlignment="Stretch"
+          HorizontalContentAlignment="Left"
+          Command="{Binding SignOutCommand}"
+          IsVisible="{Binding !Current.IsLocal, FallbackValue=False}"
+        >
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Data="{StaticResource Icon.SignOut}" Classes="small" />
+            <TextBlock Text="{x:Static loc:UiText.SignOut}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Flyout>
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- ===== Desktop title bar, drawn by the Studio ===== -->
+    <Border
+      Name="TitleBar"
+      Height="{StaticResource TitleBarHeight}"
+      Background="{DynamicResource Panel}"
+      BorderBrush="{DynamicResource Line}"
+      BorderThickness="0,0,0,1"
+      IsVisible="{Binding OwnTitleBar}"
+    >
+      <Grid ColumnDefinitions="*,Auto,*">
+        <!-- Left and right groups take the whole bar, so the window's buttons always fit; search sits in the middle. -->
+        <!-- The sidebar button is centred over the sidebar's icons. -->
+        <StackPanel Grid.ColumnSpan="3" HorizontalAlignment="Left" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+          <Button
+            Name="TitleSidebar"
+            Classes="ghost icon bar"
+            Margin="0,0,4,0"
+            Command="{Binding ToggleSidebarCommand}"
+            IsVisible="{Binding IsWide}"
+            ToolTip.Tip="{Binding SidebarCollapsed, Converter={x:Static v:FoldTip.Instance}}"
+          >
+            <Panel>
+              <PathIcon Data="{StaticResource Icon.Sidebar}" IsVisible="{Binding !SidebarCollapsed}" />
+              <PathIcon Data="{StaticResource Icon.SidebarFolded}" IsVisible="{Binding SidebarCollapsed}" />
+            </Panel>
+          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,0" IsHitTestVisible="False">
+            <Image Source="{DynamicResource BrandLogo}" Height="20" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsNarrow}">
+              <TextBlock
+                Text="Unison Studio"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                MaxWidth="150"
+              />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+        <!-- Search, centred in the window: a short box that opens the command palette. -->
+        <Button
+          Name="TitleSearch"
+          Grid.Column="1"
+          Classes="ghost"
+          Width="280"
+          Height="32"
+          MinHeight="0"
+          Padding="10,0"
+          Margin="12,0"
+          HorizontalContentAlignment="Stretch"
+          Background="{DynamicResource Raised}"
+          Command="{Binding TogglePaletteCommand}"
+          IsVisible="{Binding IsWide}"
+          ToolTip.Tip="{x:Static loc:UiText.GoAnywhereAndDoAnythingFromThe}"
+        >
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <PathIcon Data="{StaticResource Icon.Search}" Classes="small muted" />
+            <TextBlock Grid.Column="1" Classes="muted" Margin="8,0" Text="{x:Static loc:UiText.Search}" VerticalAlignment="Center" />
+            <TextBlock
+              Grid.Column="2"
+              Classes="muted small"
+              Text="{Binding Settings.ShortcutRows[0].Gesture}"
+              VerticalAlignment="Center"
+              Opacity="0.8"
+            />
+          </Grid>
+        </Button>
+        <StackPanel Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right">
+          <!-- Kept tight, so that on a phone-wide window they still fit beside the logo. -->
+          <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,4,0" VerticalAlignment="Center">
+            <Button
+              Name="TitleFind"
+              Classes="ghost icon bar"
+              Command="{Binding TogglePaletteCommand}"
+              IsVisible="{Binding !IsWide}"
+              ToolTip.Tip="{x:Static loc:UiText.Search}"
+            >
+              <PathIcon Data="{StaticResource Icon.Search}" />
+            </Button>
+            <Button
+              Name="TitleServer"
+              Classes="ghost"
+              Height="32"
+              MinHeight="0"
+              Padding="8,0"
+              Flyout="{StaticResource ServerMenu}"
+              ToolTip.Tip="{x:Static loc:UiText.TheServerShownSwitchAddOrManage}"
+            >
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="dot" Classes.pass="{Binding Connected}" Classes.idle="{Binding !Connected}" />
+                <TextBlock
+                  Text="{Binding Current.DisplayName, FallbackValue='No server'}"
+                  VerticalAlignment="Center"
+                  MaxWidth="180"
+                  TextTrimming="CharacterEllipsis"
+                  IsVisible="{Binding !IsNarrow}"
+                />
+                <PathIcon Data="{StaticResource Icon.ChevronDown}" Classes="small muted" />
+              </StackPanel>
+            </Button>
+            <Button Name="TitleHelp" Classes="ghost icon bar" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="{x:Static loc:UiText.HelpF1}">
+              <PathIcon Data="{StaticResource Icon.Help}" />
+            </Button>
+            <Button Name="TitleAccount" Classes="ghost icon bar" Flyout="{StaticResource AccountMenu}" ToolTip.Tip="{x:Static loc:UiText.Account}">
+              <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentSoft}">
+                <TextBlock
+                  Text="{Binding Initial}"
+                  FontSize="11"
+                  FontWeight="SemiBold"
+                  HorizontalAlignment="Center"
+                  VerticalAlignment="Center"
+                />
+              </Border>
+            </Button>
+          </StackPanel>
+          <!-- Windows' own caption buttons: its glyphs, sizes and colours. -->
+          <Button Name="MinimizeButton" Classes="caption" ToolTip.Tip="{x:Static loc:UiText.Minimize}">
+            <TextBlock Classes="caption" Text="&#xE921;" />
+          </Button>
+          <Button Name="MaximizeButton" Classes="caption" ToolTip.Tip="{x:Static loc:UiText.Maximize}">
+            <TextBlock Name="MaximizeGlyph" Classes="caption" Text="&#xE922;" />
+          </Button>
+          <Button Name="CloseButton" Classes="caption close" ToolTip.Tip="{x:Static loc:UiText.Close}">
+            <TextBlock Classes="caption" Text="&#xE8BB;" />
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <!-- ===== Top bar in a browser or on a phone ===== -->
+    <Border
+      Height="52"
+      Background="{DynamicResource Panel}"
+      BorderBrush="{DynamicResource Line}"
+      BorderThickness="0,0,0,1"
+      IsVisible="{Binding !OwnTitleBar}"
+    >
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="8,0,12,0">
+        <Button
+          Classes="ghost icon"
+          Margin="0,0,6,0"
+          Command="{Binding ToggleSidebarCommand}"
+          IsVisible="{Binding IsWide}"
+          ToolTip.Tip="{Binding SidebarCollapsed, Converter={x:Static v:FoldTip.Instance}}"
+        >
+          <Panel>
+            <PathIcon Data="{StaticResource Icon.Sidebar}" IsVisible="{Binding !SidebarCollapsed}" />
+            <PathIcon Data="{StaticResource Icon.SidebarFolded}" IsVisible="{Binding SidebarCollapsed}" />
+          </Panel>
+        </Button>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="4,0,0,0" VerticalAlignment="Center">
+          <Image Source="{DynamicResource BrandLogo}" Height="22" />
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsNarrow}">
+            <TextBlock
+              Text="Unison Studio"
+              FontWeight="SemiBold"
+              VerticalAlignment="Center"
+              TextTrimming="CharacterEllipsis"
+              MaxWidth="140"
+            />
+          </StackPanel>
+        </StackPanel>
+        <Button
+          Grid.Column="2"
+          Classes="ghost"
+          Margin="12,0,0,0"
+          Padding="10,0"
+          Flyout="{StaticResource ServerMenu}"
+          ToolTip.Tip="{x:Static loc:UiText.TheServerShownSwitchAddOrManage}"
+        >
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="dot" Classes.pass="{Binding Connected}" Classes.idle="{Binding !Connected}" />
+            <TextBlock
+              Text="{Binding Current.DisplayName, FallbackValue='No server'}"
+              VerticalAlignment="Center"
+              MaxWidth="180"
+              TextTrimming="CharacterEllipsis"
+              IsVisible="{Binding !IsNarrow}"
+            />
+            <PathIcon Data="{StaticResource Icon.ChevronDown}" Classes="small muted" />
+          </StackPanel>
+        </Button>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <Button Classes="ghost icon" Command="{Binding TogglePaletteCommand}" ToolTip.Tip="{x:Static loc:UiText.Search}">
+            <PathIcon Data="{StaticResource Icon.Search}" />
+          </Button>
+          <Button Classes="ghost icon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="{x:Static loc:UiText.Help}">
+            <PathIcon Data="{StaticResource Icon.Help}" />
+          </Button>
+          <Button Classes="ghost icon" Flyout="{StaticResource AccountMenu}" ToolTip.Tip="{x:Static loc:UiText.Account}">
+            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentSoft}">
+              <TextBlock
+                Text="{Binding Initial}"
+                FontSize="12"
+                FontWeight="SemiBold"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+              />
+            </Border>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ===== Side navigation and the area shown ===== -->
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+      <!-- Open, as wide as its longest label with the icons' inset on both sides; folded, its icons centred. -->
+      <Border
+        Name="Side"
+        Width="{Binding SideWidth}"
+        IsVisible="{Binding ShowSide}"
+        Background="{DynamicResource Panel}"
+        BorderBrush="{DynamicResource Line}"
+        BorderThickness="0,0,1,0"
+      >
+        <Border.Styles>
+          <Style Selector="RadioButton.nav PathIcon">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+          </Style>
+          <Style Selector="RadioButton.nav TextBlock.entry">
+            <Setter Property="FontSize" Value="14" />
+          </Style>
+          <Style Selector="RadioButton.nav Panel.entry.folded">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+          </Style>
+        </Border.Styles>
+        <Grid RowDefinitions="*,Auto" Margin="10,12">
+          <ItemsControl ItemsSource="{Binding Nav}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:NavItem">
+                <RadioButton
+                  Classes="nav"
+                  GroupName="areas"
+                  IsChecked="{Binding Current}"
+                  IsVisible="{Binding Shown}"
+                  Margin="0,1"
+                  AutomationProperties.Name="{Binding Label}"
+                  ToolTip.Tip="{Binding Label}"
+                  ToolTip.ServiceEnabled="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).SidebarLabels}"
+                  ToolTip.ShowDelay="300"
+                >
+                  <Panel Classes="entry" Classes.folded="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).SidebarLabels}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <PathIcon Data="{Binding Icon, Converter={x:Static v:IconConverter.Instance}}" />
+                      <TextBlock
+                        Classes="entry"
+                        Text="{Binding Label}"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).SidebarLabels}"
+                      />
+                    </StackPanel>
+                    <!-- The shortcut's key, shown only while the shortcut's modifier is held, in the space right of the labels. -->
+                    <Border
+                      Classes="key"
+                      HorizontalAlignment="Right"
+                      Margin="0,0,-14,0"
+                      IsVisible="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowKeys}"
+                    >
+                      <TextBlock Classes="small" Text="{Binding Key}" />
+                    </Border>
+                  </Panel>
+                </RadioButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Grid.Row="1" Spacing="2">
+            <RadioButton
+              Classes="nav"
+              GroupName="pages"
+              IsChecked="{Binding OnSettings, Mode=OneWay}"
+              Command="{Binding ShowCommand}"
+              CommandParameter="settings"
+              AutomationProperties.Name="{x:Static loc:UiText.Settings}"
+              ToolTip.Tip="{x:Static loc:UiText.Settings}"
+              ToolTip.ServiceEnabled="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).SidebarLabels}"
+            >
+              <Panel Classes="entry" Classes.folded="{Binding !SidebarLabels}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <PathIcon Data="{StaticResource Icon.Settings}" />
+                  <TextBlock Classes="entry" Text="{x:Static loc:UiText.Settings}" VerticalAlignment="Center" IsVisible="{Binding SidebarLabels}" />
+                </StackPanel>
+              </Panel>
+            </RadioButton>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Column="1" RowDefinitions="*,Auto">
+        <Panel Grid.Row="0">
+          <ContentControl Name="PageHost" Content="{Binding CurrentPage}" />
+          <!-- Non-jumping floating toasts anchored bottom-right -->
+          <ItemsControl
+            Name="Notices"
+            ItemsSource="{Binding Notices}"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            MaxWidth="420"
+            Margin="16"
+            IsVisible="{Binding Notices.Count}"
+          >
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:Notice">
+                <Border
+                  Classes="notice"
+                  Classes.failure="{Binding IsFailure}"
+                  Padding="12,9"
+                  CornerRadius="8"
+                  BorderThickness="1"
+                  BoxShadow="0 8 24 0 #44000000"
+                >
+                  <Border.Styles>
+                    <Style Selector="Border.notice">
+                      <Setter Property="Background" Value="{DynamicResource Panel}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+                    </Style>
+                    <Style Selector="Border.notice.failure">
+                      <Setter Property="Background" Value="{DynamicResource Panel}" />
+                      <Setter Property="BorderBrush" Value="{DynamicResource Fail}" />
+                    </Style>
+                  </Border.Styles>
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Panel VerticalAlignment="Top" Margin="0,2,10,0">
+                      <PathIcon Data="{StaticResource Icon.Info}" Classes="small muted" IsVisible="{Binding IsInfo}" />
+                      <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" IsVisible="{Binding IsSuccess}" />
+                      <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding IsFailure}" />
+                      <PathIcon Data="{StaticResource Icon.Run}" Classes="small busy" IsVisible="{Binding IsRunning}" />
+                    </Panel>
+                    <SelectableTextBlock
+                      Name="NoticeText"
+                      Grid.Column="1"
+                      Text="{Binding Text}"
+                      TextWrapping="Wrap"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding Run, Converter={x:Static ObjectConverters.IsNull}}"
+                    />
+                    <!-- A run: opens it live while it goes on, its result once it ended. -->
+                    <Button
+                      Grid.Column="1"
+                      Classes="ghost"
+                      Padding="6,2"
+                      Margin="-6,-2,0,-2"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch"
+                      Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenNoticeCommand}"
+                      CommandParameter="{Binding}"
+                      IsVisible="{Binding Run, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      ToolTip.Tip="{x:Static loc:UiText.OpenRun}"
+                    >
+                      <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="Auto,*">
+                          <TextBlock Classes="muted small" Text="{Binding Detail}" VerticalAlignment="Center" />
+                          <ProgressBar
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            MaxWidth="200"
+                            MinWidth="80"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Minimum="0"
+                            Maximum="{Binding Total}"
+                            Value="{Binding Done}"
+                            IsIndeterminate="{Binding Indeterminate}"
+                            IsVisible="{Binding IsRunning}"
+                          />
+                        </Grid>
+                      </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                      <Button
+                        Name="NoticeAction"
+                        Classes="primary"
+                        Padding="10,2"
+                        Content="{Binding CommandText}"
+                        Command="{Binding Command}"
+                        IsVisible="{Binding Command, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      />
+                      <Button
+                        Name="DismissNotice"
+                        Classes="ghost icon"
+                        Width="26"
+                        Height="26"
+                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DismissCommand}"
+                        CommandParameter="{Binding}"
+                        ToolTip.Tip="{x:Static loc:UiText.Dismiss}"
+                      >
+                        <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Panel>
+      </Grid>
+    </Grid>
+
+    <!-- ===== Bottom bar on a phone ===== -->
+    <Border
+      Grid.Row="2"
+      IsVisible="{Binding IsNarrow}"
+      Background="{DynamicResource Panel}"
+      BorderBrush="{DynamicResource Line}"
+      BorderThickness="0,1,0,0"
+    >
+      <!-- Home, Run and Results, the area last opened from More, and More: all as wide. -->
+      <Grid ColumnDefinitions="3*,*,*">
+        <ItemsControl ItemsSource="{Binding PrimaryNav}" ItemTemplate="{StaticResource BottomItem}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <ContentControl Name="PhoneSlot" Grid.Column="1" Content="{Binding PhoneSlot}" ContentTemplate="{StaticResource BottomItem}">
+          <ContentControl.RenderTransform>
+            <TranslateTransform />
+          </ContentControl.RenderTransform>
+        </ContentControl>
+        <Button
+          Grid.Column="2"
+          Classes="tile"
+          Classes.current="{Binding MoreCurrent}"
+          Margin="2,4"
+          Padding="0,8"
+          Command="{Binding ToggleMoreCommand}"
+          AutomationProperties.Name="{x:Static loc:UiText.More}"
+        >
+          <StackPanel Spacing="4">
+            <PathIcon Data="{StaticResource Icon.Menu}" HorizontalAlignment="Center" />
+            <TextBlock Text="{x:Static loc:UiText.More}" FontSize="11" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- ===== More, on a phone: the other areas as tiles, rising from the bottom ===== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding MoreOpen}">
+      <Button Name="MoreScrim" Classes="scrim" Command="{Binding ToggleMoreCommand}" />
+      <Border Name="MoreSheet" VerticalAlignment="Bottom" Background="{DynamicResource Panel}" CornerRadius="8,8,0,0" Padding="12,16,12,24">
+        <Border.RenderTransform>
+          <TranslateTransform />
+        </Border.RenderTransform>
+        <ItemsControl ItemsSource="{Binding MoreNav}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="3" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:NavItem">
+              <Button
+                Classes="tile"
+                Classes.current="{Binding Current}"
+                Margin="4"
+                Padding="4,14"
+                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenFromMoreCommand}"
+                CommandParameter="{Binding}"
+                AutomationProperties.Name="{Binding Label}"
+              >
+                <StackPanel Spacing="8">
+                  <PathIcon
+                    Data="{Binding Icon, Converter={x:Static v:IconConverter.Instance}}"
+                    Classes="large"
+                    HorizontalAlignment="Center"
+                  />
+                  <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </Grid>
+
+    <!-- ===== Command palette ===== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding PaletteOpen}">
+      <Button Classes="scrim" Command="{Binding TogglePaletteCommand}" />
+      <Border
+        Classes="card"
+        VerticalAlignment="Top"
+        HorizontalAlignment="Stretch"
+        Margin="16,72,16,12"
+        Padding="0"
+        MaxWidth="620"
+        BoxShadow="0 12 40 0 #66000000"
+      >
+        <Grid RowDefinitions="Auto,Auto,*">
+          <Grid ColumnDefinitions="Auto,*" Margin="14,6">
+            <PathIcon Data="{StaticResource Icon.Search}" Classes="muted" />
+            <TextBox
+              Name="PaletteBox"
+              Grid.Column="1"
+              Classes="bare"
+              Text="{Binding PaletteQuery}"
+              PlaceholderText="{x:Static loc:UiText.TypeACommandAnAreaAServer}"
+              BorderThickness="0"
+              Background="Transparent"
+              FontSize="15"
+            >
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Down" Command="{Binding MovePaletteCommand}" CommandParameter="1" />
+                <KeyBinding Gesture="Up" Command="{Binding MovePaletteCommand}" CommandParameter="-1" />
+                <KeyBinding Gesture="Enter" Command="{Binding RunPaletteCommand}" />
+                <KeyBinding Gesture="Escape" Command="{Binding TogglePaletteCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+          </Grid>
+          <Border Grid.Row="1" Classes="divider" />
+          <ListBox Grid.Row="2" ItemsSource="{Binding PaletteItems}" SelectedItem="{Binding PaletteSelected}" MaxHeight="380" Margin="6">
+            <ListBox.Styles>
+              <Style Selector="Button.palette-row:pointerover /template/ ContentPresenter, Button.palette-row:pressed /template/ ContentPresenter">
+                <Setter Property="Background" Value="Transparent" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:AppCommand">
+                <Button
+                  Classes="ghost palette-row"
+                  Padding="2"
+                  MinHeight="0"
+                  Cursor="Hand"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Stretch"
+                  Background="Transparent"
+                  Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).RunPaletteCommand}"
+                  CommandParameter="{Binding}"
+                >
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <PathIcon Data="{Binding Icon, Converter={x:Static v:IconConverter.Instance}}" Classes="small muted" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="12,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="muted small" Text="{Binding Group}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <Border Grid.Column="3" Classes="chip" IsVisible="{Binding HasGesture}">
+                      <TextBlock Classes="small" Text="{Binding Gesture}" />
+                    </Border>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- ===== Help ===== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding HelpOpen}">
+      <Button Classes="scrim" Command="{Binding ToggleHelpCommand}" />
+      <v:HelpPanel HorizontalAlignment="Right" />
+    </Grid>
+
+    <!-- ===== Adding a server, signing in, trusting a server never seen ===== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding AskingSignIn}">
+      <Border Background="{DynamicResource Scrim}" Focusable="False" />
+      <ScrollViewer Margin="12" VerticalAlignment="Center" HorizontalScrollBarVisibility="Disabled">
+        <v:SignInDialog HorizontalAlignment="Center" />
+      </ScrollViewer>
+    </Grid>
+
+    <!-- ===== Adding a suite from a test project ===== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding ProjectSuite.IsOpen, FallbackValue=False}">
+      <Border Background="{DynamicResource Scrim}" Focusable="False" />
+      <ScrollViewer Margin="12" MaxWidth="680" VerticalAlignment="Center" HorizontalScrollBarVisibility="Disabled">
+        <v:ProjectSuiteDialog DataContext="{Binding ProjectSuite}" />
+      </ScrollViewer>
+    </Grid>
+
+    <!-- ===== Confirmation modal (Archive / Restore / Delete) ===== -->
+    <Grid Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding ConfirmOpen}">
+      <Button Classes="scrim" Command="{Binding ConfirmCancelCommand}" />
+      <Border
+        Classes="card"
+        MaxWidth="420"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Margin="16"
+        Padding="20"
+        BoxShadow="0 12 40 0 #66000000"
+      >
+        <StackPanel Spacing="14">
+          <TextBlock Name="ConfirmTitle" Classes="heading" Text="{Binding ConfirmTitle}" TextWrapping="Wrap" />
+          <TextBlock Name="ConfirmMessage" Classes="muted" Text="{Binding ConfirmMessage}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="ConfirmCancel" Classes="ghost" Content="{x:Static loc:UiText.Cancel}" Command="{Binding ConfirmCancelCommand}" />
+            <Button
+              Name="ConfirmAction"
+              Classes.primary="{Binding !ConfirmDanger}"
+              Classes.danger="{Binding ConfirmDanger}"
+              Content="{Binding ConfirmActionText}"
+              Command="{Binding ConfirmAcceptCommand}"
+            />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -1,0 +1,47 @@
+# UI tests on a Unison automation server, for a product's pipeline. In its .gitlab-ci.yml:
+#
+#   include:
+#     - project: your-group/unison
+#       file: ci/gitlab/ui-tests.yml
+#
+#   ui-tests:
+#     extends: .unison-ui-tests
+#     variables:
+#       UI_TEST_PROJECT: tests/MyApp.UiTests/MyApp.UiTests.csproj
+#       UI_TEST_SETUP: smoke                 # a setup saved on the server
+#       UI_TEST_FILTER: "--tag smoke"        # optional, each repeatable: --test id, name or pattern (* and ?),
+#                                            # --tag, --exclude-tag, --scenario; also --retries n,
+#                                            # --test-timeout seconds, --fail-fast
+#
+# Set as CI/CD variables of the project or group:
+#   UNISON_SERVER       the server's address, e.g. automation-server:47950
+#   UNISON_USER         the pipeline's user on that server
+#   UNISON_PASSWORD     its password (masked, protected)
+#   UNISON_FINGERPRINT  the server's certificate fingerprint, from whoever runs it
+#
+# The runner is a Windows one with the .NET SDK and unison on its PATH (the command line's installer).
+#
+# The job builds the test project, keeps it on the server as a new version of its suite, runs the tests chosen on the
+# setup's computers (the server's desktop, lab computers or virtual machines started for it; only as many as the tests'
+# actors need), fails when a test fails or cannot run, and gives GitLab the JUnit report: the merge request shows each
+# test, and the run's replay is in the server's results. A test that passed after a retry counts once, as passed, with
+# "Passed on attempt N." in its output. A test marked explicit runs only when named by --test.
+
+.unison-ui-tests:
+  stage: test
+  tags: [windows]
+  script:
+    - >
+      unison test "$UI_TEST_PROJECT"
+      --server "$UNISON_SERVER"
+      --user "$UNISON_USER"
+      --fingerprint "$UNISON_FINGERPRINT"
+      --setup "$UI_TEST_SETUP"
+      $UI_TEST_FILTER
+      --junit ui-tests.xml
+  artifacts:
+    when: always
+    reports:
+      junit: ui-tests.xml
+    paths:
+      - ui-tests.xml

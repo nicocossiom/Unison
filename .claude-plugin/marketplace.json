@@ -1,0 +1,13 @@
+{
+  "name": "unison",
+  "owner": { "name": "Nicolás Cossío Miravalles" },
+  "description": "Unison's plugins for coding assistants.",
+  "plugins": [
+    {
+      "name": "unison-ui-automation",
+      "source": "./plugin/unison-ui-automation",
+      "description": "Use Unison: install it, add it to a WinForms or Avalonia app, write UI tests, run them and find out why they failed, and set up a shared server with its lab computers and virtual machines.",
+      "category": "testing"
+    }
+  ]
+}

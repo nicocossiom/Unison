@@ -1,0 +1,104 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:s="using:Unison.Studio"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.ProjectSuiteDialog"
+  x:DataType="vm:ProjectSuiteViewModel"
+>
+  <Border Classes="card" Padding="24" BoxShadow="0 12 40 0 #66000000">
+    <StackPanel Spacing="14">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <PathIcon Data="{StaticResource Icon.Code}" Classes="large muted" Margin="0,2,12,0" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1">
+          <TextBlock Classes="title" Text="{Binding Name, StringFormat={x:Static loc:UiText.AddFormat}}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Project}" />
+        </StackPanel>
+        <Button Grid.Column="2" Classes="ghost icon" Command="{Binding CloseCommand}" ToolTip.Tip="{x:Static loc:UiText.Close}" VerticalAlignment="Top">
+          <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+        </Button>
+      </Grid>
+
+      <WrapPanel ItemSpacing="10" LineSpacing="6" IsVisible="{Binding Working}">
+        <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+        <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </WrapPanel>
+
+      <ItemsControl Name="ChecksList" ItemsSource="{Binding Checks}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="s:ProjectCheck">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon
+                Data="{StaticResource Icon.Pass}"
+                Classes="small pass"
+                Margin="0,2,10,0"
+                VerticalAlignment="Top"
+                IsVisible="{Binding Passed}"
+              />
+              <PathIcon
+                Data="{StaticResource Icon.Fail}"
+                Classes="small fail"
+                Margin="0,2,10,0"
+                VerticalAlignment="Top"
+                IsVisible="{Binding !Passed}"
+              />
+              <StackPanel Grid.Column="1">
+                <TextBlock TextWrapping="Wrap" Text="{Binding Subject}" FontWeight="SemiBold" />
+                <SelectableTextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Message}" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ItemsControl Name="StepsList" ItemsSource="{Binding Steps}" IsVisible="{Binding Steps.Count}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="6" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:BuildStep">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" Margin="0,0,10,0" IsVisible="{Binding Done}" />
+              <PathIcon Data="{StaticResource Icon.Clock}" Classes="small busy" Margin="0,0,10,0" IsVisible="{Binding !Done}" />
+              <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding Text}" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Border Classes="inset" IsVisible="{Binding Log.Length}">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.LogHeading}" />
+          <ScrollViewer Name="LogScroller" MaxHeight="240">
+            <v:CodeView Name="LogView" Classes="mono" TextWrapping="Wrap" Code="{Binding Log}" Language="log" />
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="chip pass" Padding="12,8" IsVisible="{Binding Succeeded}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" />
+          <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <TextBlock Name="BuildError" Classes="error" TextWrapping="Wrap" Text="{Binding Error}" IsVisible="{Binding Error.Length}" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Name="CancelBuild" Classes="ghost" Content="{x:Static loc:UiText.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding Working}" />
+        <Button Name="CloseBuild" Classes="ghost" Content="{x:Static loc:UiText.Close}" Command="{Binding CloseCommand}" IsVisible="{Binding !Working}" />
+        <Button Name="BuildAgain" Content="{x:Static loc:UiText.Rebuild}" Command="{Binding AgainCommand}" IsVisible="{Binding !Working}" />
+        <Button Name="RunAddedSuite" Classes="primary" Content="{x:Static loc:UiText.RunSuite}" Command="{Binding RunNowCommand}" IsVisible="{Binding Succeeded}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

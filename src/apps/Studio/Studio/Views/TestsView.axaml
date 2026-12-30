@@ -1,0 +1,594 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  xmlns:p="using:Unison.Client"
+  x:Class="Unison.Studio.Views.TestsView"
+  x:DataType="vm:TestsViewModel"
+>
+  <UserControl.Styles>
+    <Style Selector="Grid.split > Border.list">
+      <Setter Property="Width" Value="288" />
+      <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="Grid.split.narrow > Border.list">
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Grid.split > Panel.detail">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="Grid.split.narrow > Panel.detail">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Grid.tests > Border.tree">
+      <Setter Property="Margin" Value="0,0,16,0" />
+    </Style>
+    <Style Selector="Grid.tests > Border.test">
+      <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="Grid.tests.narrow > Border.tree">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Grid.tests.narrow > Border.test">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="TreeView#TestTree TreeViewItem" x:DataType="vm:TestNode">
+      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+      <Setter Property="CornerRadius" Value="{StaticResource Radius}" />
+      <Setter Property="Margin" Value="0,1" />
+    </Style>
+    <Style Selector="TreeView#TestTree TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <!-- No suites yet: how one gets here. -->
+    <ScrollViewer IsVisible="{Binding Empty}">
+      <StackPanel Classes="page" Classes.narrow="{Binding !Main.IsWide}">
+        <TextBlock Classes="title" Text="{x:Static loc:UiText.TestSuites}" />
+        <Border Classes="card" Padding="28">
+          <StackPanel Spacing="10" HorizontalAlignment="Center" MaxWidth="560">
+            <PathIcon Data="{StaticResource Icon.Tests}" Width="40" Height="40" Classes="muted" HorizontalAlignment="Center" />
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.NoTestSuitesYetLabel}" HorizontalAlignment="Center" />
+            <Button
+              Name="AddFirstSuite"
+              IsVisible="{Binding Main.Info.Tester, FallbackValue=False}"
+              Classes="primary"
+              HorizontalAlignment="Center"
+              Command="{Binding AddCommand}"
+              IsEnabled="{Binding !Adding}"
+            >
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource Icon.Upload}" Classes="small" Foreground="{DynamicResource OnAccent}" />
+                <TextBlock Text="{x:Static loc:UiText.AddSuite}" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+        <UniformGrid Columns="{Binding Main.Columns, Converter={x:Static v:AtMost.Two}}" Margin="-6,0">
+          <Border Classes="card" Margin="6">
+            <StackPanel Spacing="8">
+              <PathIcon Data="{StaticResource Icon.Upload}" Classes="large accent" HorizontalAlignment="Left" />
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.FromCi}" />
+              <SelectableTextBlock Classes="mono muted" TextWrapping="Wrap" Text="include: ci/gitlab/ui-tests.yml" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card" Margin="6">
+            <StackPanel Spacing="8">
+              <PathIcon Data="{StaticResource Icon.Code}" Classes="large accent" HorizontalAlignment="Left" />
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.FromAProject}" />
+              <SelectableTextBlock
+                Classes="mono muted"
+                TextWrapping="Wrap"
+                Text="dotnet new unison-uitest -n MyApp.UiTests --appPath ../MyApp/MyApp.csproj --app myapp"
+              />
+              <SelectableTextBlock
+                Classes="mono muted"
+                TextWrapping="Wrap"
+                Text="{Binding ServerAddress, StringFormat='unison test MyApp.UiTests.csproj {0}'}"
+              />
+            </StackPanel>
+          </Border>
+        </UniformGrid>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid
+      Classes="split page"
+      Classes.narrow="{Binding !Main.IsWide}"
+      ColumnDefinitions="Auto,*"
+      RowDefinitions="Auto,*"
+      IsVisible="{Binding !Empty}"
+    >
+      <Grid Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+        <TextBlock Classes="title" Text="{x:Static loc:UiText.TestSuites}" VerticalAlignment="Center" />
+        <Button
+          Name="AddSuite"
+          IsVisible="{Binding Main.Info.Tester, FallbackValue=False}"
+          Grid.Column="1"
+          Command="{Binding AddCommand}"
+          IsEnabled="{Binding !Adding}"
+          VerticalAlignment="Center"
+          ToolTip.Tip="{Binding Main.AddSuiteTip}"
+        >
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.Upload}" Classes="small" />
+            <TextBlock Text="{x:Static loc:UiText.AddSuite}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- The suites. -->
+      <Border Grid.Row="1" Classes="card list" Padding="6">
+        <Border.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.Or}">
+            <Binding Path="Main.IsWide" />
+            <Binding Path="!DetailOpen" />
+          </MultiBinding>
+        </Border.IsVisible>
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Classes="inset" Padding="8,6" Margin="2,2,2,6" IsVisible="{Binding ShowBulkBar}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="small" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding SelectedCountText}" />
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <Button
+                  Name="BulkDeleteSuites"
+                  Classes="danger"
+                  MinHeight="26"
+                  Padding="6,2"
+                  Command="{Binding AskDeleteSelectedSuitesCommand}"
+                  ToolTip.Tip="{x:Static loc:UiText.DeleteSelectedSuites}"
+                >
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                    <TextBlock Classes="small" Text="{x:Static loc:UiText.Delete}" />
+                  </StackPanel>
+                </Button>
+                <Button
+                  Name="BulkClearSuites"
+                  Classes="ghost icon"
+                  Width="26"
+                  Height="26"
+                  MinHeight="0"
+                  Command="{Binding ClearMultiSelectionCommand}"
+                  ToolTip.Tip="{x:Static loc:UiText.ClearSelection}"
+                >
+                  <PathIcon Data="{StaticResource Icon.Close}" Classes="small muted" />
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Panel>
+            <StackPanel Spacing="12" Margin="10,8" IsVisible="{Binding LoadingSuites}">
+              <StackPanel Spacing="5"><Border Classes="skeleton" Height="14" Width="150" HorizontalAlignment="Left" /><Border Classes="skeleton" Height="10" Width="110" HorizontalAlignment="Left" /></StackPanel>
+              <StackPanel Spacing="5"><Border Classes="skeleton" Height="14" Width="170" HorizontalAlignment="Left" /><Border Classes="skeleton" Height="10" Width="125" HorizontalAlignment="Left" /></StackPanel>
+              <StackPanel Spacing="5"><Border Classes="skeleton" Height="14" Width="135" HorizontalAlignment="Left" /><Border Classes="skeleton" Height="10" Width="100" HorizontalAlignment="Left" /></StackPanel>
+            </StackPanel>
+            <ListBox
+              Name="SuiteList" Tapped="ReopenSuite" KeyDown="ActivateSuite"
+              SelectionMode="Multiple"
+              ItemsSource="{Binding Suites}"
+              SelectedItem="{Binding Chosen}"
+              IsVisible="{Binding !LoadingSuites}"
+            >
+              <ListBox.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{x:Static loc:UiText.RunAllTests}" Command="{Binding RunAllCommand}" IsEnabled="{Binding Main.Info.Tester, FallbackValue=False}">
+                    <MenuItem.Icon>
+                      <PathIcon Data="{StaticResource Icon.Run}" Classes="small" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="{x:Static loc:UiText.ManageVersions}" Command="{Binding ToggleManageVersionsCommand}" IsVisible="{Binding HasMultipleVersions}">
+                    <MenuItem.Icon>
+                      <PathIcon Data="{StaticResource Icon.Edit}" Classes="small" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <Separator IsVisible="{Binding Main.Info.Tester, FallbackValue=False}" />
+                  <MenuItem Header="{x:Static loc:UiText.Delete}" Command="{Binding ContextDeleteCommand}" IsVisible="{Binding Main.Info.Tester, FallbackValue=False}">
+                    <MenuItem.Icon>
+                      <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                </ContextMenu>
+              </ListBox.ContextMenu>
+              <ListBox.ItemTemplate>
+                <DataTemplate DataType="vm:SuiteRow">
+                  <Grid ColumnDefinitions="Auto,*" Margin="2,4">
+                    <PathIcon Data="{StaticResource Icon.Tests}" Classes="muted" VerticalAlignment="Top" Margin="0,-2,10,0" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted small" Text="{Binding Line}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted small" Text="{Binding Added}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+      </Border>
+
+      <!-- The suite chosen: its versions, then its tests as a tree beside the test chosen. -->
+      <Panel Grid.Row="1" Classes="detail">
+        <Panel.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.Or}">
+            <Binding Path="Main.IsWide" />
+            <Binding Path="DetailOpen" />
+          </MultiBinding>
+        </Panel.IsVisible>
+        <Grid RowDefinitions="Auto,*" IsVisible="{Binding Chosen, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="16" Margin="0,0,0,16">
+            <ProgressBar Classes="loading" IsVisible="{Binding LoadingTests}" Margin="0,-6,0,-10" />
+            <StackPanel.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                <Binding Path="Main.ThreePanes" />
+                <Binding Path="!TestOpen" />
+              </MultiBinding>
+            </StackPanel.IsVisible>
+            <Button Classes="ghost" Command="{Binding BackCommand}" Click="FocusSuite" IsVisible="{Binding !Main.IsWide}" HorizontalAlignment="Left">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Data="{StaticResource Icon.ChevronLeft}" Classes="small" />
+                <TextBlock Text="{x:Static loc:UiText.AllSuites}" />
+              </StackPanel>
+            </Button>
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="4">
+                    <TextBlock Name="SuiteTitle" Classes="title" Text="{Binding Chosen.Name, FallbackValue=''}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Border Classes="chip accent" ToolTip.Tip="{Binding KindHelp}">
+                        <TextBlock Classes="small" Text="{Binding KindText}" />
+                      </Border>
+                      <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Chosen.Needs, FallbackValue=''}" />
+                    </StackPanel>
+                    <SelectableTextBlock
+                      Classes="mono muted"
+                      Text="{Binding Source}"
+                      IsVisible="{Binding Source.Length}"
+                      TextWrapping="Wrap"
+                    />
+                  </StackPanel>
+                  <Button
+                    Name="RunSuite"
+                    Grid.Column="1"
+                    Classes="primary"
+                    VerticalAlignment="Top"
+                    Command="{Binding RunAllCommand}"
+                    IsEnabled="{Binding Main.Info.Tester, FallbackValue=False}"
+                    ToolTip.Tip="{x:Static loc:UiText.OpenRunWithEveryTestOfThis}"
+                  >
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource Icon.Run}" Classes="small" Foreground="{DynamicResource OnAccent}" />
+                      <TextBlock Text="{x:Static loc:UiText.Run}" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <WrapPanel ItemSpacing="10" LineSpacing="8">
+                  <TextBlock Classes="label" Text="{x:Static loc:UiText.VersionHeading}" VerticalAlignment="Center" />
+                  <ComboBox Name="SuiteVersion" ItemsSource="{Binding Versions}" SelectedItem="{Binding Version}" MinWidth="220">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate DataType="p:SuiteVersion">
+                        <TextBlock>
+                          <Run Text="{Binding Version, StringFormat='v{0}', Mode=OneWay}" FontWeight="SemiBold" />
+                          <Run Text="{Binding AddedBy, StringFormat=' · {0}', Mode=OneWay}" />
+                          <Run Text="{Binding Added.LocalDateTime, StringFormat=' · {0:dd MMM HH:mm}', Mode=OneWay}" />
+                        </TextBlock>
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button
+                    Name="RemoveVersion"
+                    Classes="danger"
+                    Command="{Binding DeleteCommand}"
+                    IsEnabled="{Binding Main.Info.Tester, FallbackValue=False}"
+                    ToolTip.Tip="{x:Static loc:UiText.RemoveThisVersionTheLastOneRemoves}"
+                  >
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                      <TextBlock Text="{x:Static loc:UiText.Remove}" />
+                    </StackPanel>
+                  </Button>
+                  <Button
+                    Name="ManageVersions"
+                    IsVisible="{Binding HasMultipleVersions}"
+                    IsEnabled="{Binding Main.Info.Tester, FallbackValue=False}"
+                    Command="{Binding ToggleManageVersionsCommand}"
+                    ToolTip.Tip="{x:Static loc:UiText.SelectAndRemoveMultipleVersions}"
+                  >
+                    <TextBlock Text="{x:Static loc:UiText.ManageVersions}" />
+                  </Button>
+                </WrapPanel>
+                <Border
+                  Name="VersionManager"
+                  Classes="inset"
+                  Padding="10"
+                  IsVisible="{Binding ManagingVersions}"
+                >
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Classes="label" Text="{x:Static loc:UiText.ManageVersionsHeading}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <Button
+                          Name="SelectOlderVersions"
+                          Classes="ghost"
+                          MinHeight="26"
+                          Padding="8,2"
+                          Command="{Binding SelectOlderVersionsCommand}"
+                          ToolTip.Tip="{x:Static loc:UiText.SelectAllVersionsExceptTheLatest}"
+                        >
+                          <TextBlock Classes="small" Text="{x:Static loc:UiText.SelectOlder}" />
+                        </Button>
+                        <Button
+                          Name="DeleteCheckedVersions"
+                          Classes="danger"
+                          MinHeight="26"
+                          Padding="8,2"
+                          Command="{Binding AskDeleteCheckedVersionsCommand}"
+                          IsEnabled="{Binding HasCheckedVersions}"
+                        >
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                            <TextBlock Classes="small" Text="{Binding DeleteCheckedVersionsText}" />
+                          </StackPanel>
+                        </Button>
+                        <Button
+                          Name="CloseVersionManager"
+                          Classes="ghost icon"
+                          Width="26"
+                          Height="26"
+                          MinHeight="0"
+                          Command="{Binding ToggleManageVersionsCommand}"
+                          ToolTip.Tip="{x:Static loc:UiText.Close}"
+                        >
+                          <PathIcon Data="{StaticResource Icon.Close}" Classes="small muted" />
+                        </Button>
+                      </StackPanel>
+                    </Grid>
+                    <ScrollViewer MaxHeight="200">
+                      <ItemsControl ItemsSource="{Binding VersionChoices}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="vm:VersionChoice">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                              <CheckBox IsChecked="{Binding Checked}" Content="{Binding Label}" />
+                              <Border
+                                Grid.Column="1"
+                                Classes="chip accent"
+                                IsVisible="{Binding IsLatest}"
+                                VerticalAlignment="Center"
+                                Margin="8,0,0,0"
+                              >
+                                <TextBlock Classes="small" Text="{x:Static loc:UiText.Latest}" />
+                              </Border>
+                            </Grid>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </ScrollViewer>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Name="TestCount" Classes="heading" VerticalAlignment="Center" Text="{Binding TestsText}" />
+              <TextBox Name="TestSearch" Grid.Column="1" Width="240" PlaceholderText="{x:Static loc:UiText.SearchTestsOrTags}" Text="{Binding Query}">
+                <TextBox.InnerLeftContent>
+                  <PathIcon Data="{StaticResource Icon.Search}" Classes="small muted" Margin="8,0,0,0" />
+                </TextBox.InnerLeftContent>
+              </TextBox>
+            </Grid>
+          </StackPanel>
+
+          <Grid Grid.Row="1" Classes="tests" Classes.narrow="{Binding !Main.ThreePanes}" ColumnDefinitions="2*,3*">
+            <!-- The tests by namespace and class, with how many each holds. -->
+            <Border Classes="card tree" Padding="6">
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                  <Binding Path="Main.ThreePanes" />
+                  <Binding Path="!TestOpen" />
+                </MultiBinding>
+              </Border.IsVisible>
+              <Panel>
+                <TreeView
+                  Name="TestTree" Tapped="ReopenTest" KeyDown="ActivateTest"
+                  ItemsSource="{Binding Tree}"
+                  SelectedItem="{Binding Selected}"
+                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                >
+                  <TreeView.DataTemplates>
+                    <TreeDataTemplate DataType="vm:TestGroup" ItemsSource="{Binding Children}">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{Binding Name}">
+                        <Panel Margin="0,0,8,0" VerticalAlignment="Center">
+                          <PathIcon Data="{StaticResource Icon.Folder}" Classes="small muted" IsVisible="{Binding !IsClass}" />
+                          <PathIcon Data="{StaticResource Icon.Code}" Classes="small muted" IsVisible="{Binding IsClass}" />
+                        </Panel>
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                          Grid.Column="2"
+                          Classes="muted small"
+                          Text="{Binding Count}"
+                          VerticalAlignment="Center"
+                          Margin="8,0,6,0"
+                        />
+                      </Grid>
+                    </TreeDataTemplate>
+                    <DataTemplate DataType="vm:TestCard">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ToolTip.Tip="{Binding Name}">
+                        <PathIcon Data="{StaticResource Icon.Tests}" Classes="small muted" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Border Grid.Column="2" Classes="chip" Margin="6,0,0,0" IsVisible="{Binding IsSkipped}" ToolTip.Tip="{Binding Skip}">
+                          <TextBlock Classes="small" Text="{x:Static loc:UiText.Skip}" />
+                        </Border>
+                        <Border Grid.Column="3" Classes="chip" Margin="6,0,0,0" IsVisible="{Binding IsExplicit}" ToolTip.Tip="{x:Static loc:UiText.RunsOnlyWhenNamed}">
+                          <TextBlock Classes="small" Text="{x:Static loc:UiText.Explicit}" />
+                        </Border>
+                      </Grid>
+                    </DataTemplate>
+                  </TreeView.DataTemplates>
+                </TreeView>
+                <TextBlock
+                  Classes="muted"
+                  Margin="10"
+                  TextWrapping="Wrap"
+                  Text="{x:Static loc:UiText.NoTestMatchesTheSearch}"
+                  IsVisible="{Binding !Tree.Count}"
+                />
+              </Panel>
+            </Border>
+
+            <!-- The test chosen. -->
+            <Border Classes="card test" Padding="0">
+              <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                  <Binding Path="Main.ThreePanes" />
+                  <Binding Path="TestOpen" />
+                </MultiBinding>
+              </Border.IsVisible>
+              <ScrollViewer>
+                <StackPanel
+                  Margin="16"
+                  Spacing="12"
+                  DataContext="{Binding Test}"
+                  x:DataType="vm:TestCard"
+                  IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
+                >
+                  <Button
+                    Classes="ghost"
+                    Command="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).BackToTestsCommand}" Click="FocusTest"
+                    IsVisible="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).Main.ThreePanes, Converter={x:Static BoolConverters.Not}}"
+                    HorizontalAlignment="Left"
+                    Margin="-8,-4,0,0"
+                  >
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource Icon.ChevronLeft}" Classes="small" />
+                      <TextBlock Text="{x:Static loc:UiText.AllTests}" />
+                    </StackPanel>
+                  </Button>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="6">
+                      <TextBlock Classes="heading" Text="{Binding Name}" TextWrapping="Wrap" />
+                      <TextBlock
+                        Text="{Binding Description}"
+                        TextWrapping="Wrap"
+                        IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      />
+                    </StackPanel>
+                    <Button
+                      Name="RunTest"
+                      Grid.Column="1"
+                      VerticalAlignment="Top"
+                      Margin="12,0,0,0"
+                      ToolTip.Tip="{x:Static loc:UiText.OpenRunWithThisTest}"
+                      Command="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).RunOneCommand}"
+                      CommandParameter="{Binding}"
+                      IsEnabled="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).Main.Info.Tester, FallbackValue=False}"
+                    >
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource Icon.Run}" Classes="small accent" />
+                        <TextBlock Text="{x:Static loc:UiText.Run}" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <Border Classes="inset" IsVisible="{Binding Scenario, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <StackPanel Spacing="2">
+                      <TextBlock Classes="label" Text="{x:Static loc:UiText.ScenarioHeading}" />
+                      <TextBlock TextWrapping="Wrap" Text="{Binding Scenario}" />
+                    </StackPanel>
+                  </Border>
+                  <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{x:Static loc:UiText.WhoTheTestPlaysAndTheComputers}">
+                      <PathIcon Data="{StaticResource Icon.People}" Classes="small muted" />
+                      <TextBlock
+                        Classes="muted small"
+                        VerticalAlignment="Center"
+                        Text="{Binding Actors}"
+                        IsVisible="{Binding Actors.Length}"
+                      />
+                      <TextBlock Classes="muted small" VerticalAlignment="Center" Text="{Binding Needs}" />
+                    </StackPanel>
+                    <Border Classes="chip" IsVisible="{Binding IsSkipped}" ToolTip.Tip="{Binding Skip}">
+                      <TextBlock Classes="small" Text="{Binding Skip, StringFormat={x:Static loc:UiText.SkipFormat}}" />
+                    </Border>
+                    <Border Classes="chip" IsVisible="{Binding IsExplicit}" ToolTip.Tip="{x:Static loc:UiText.RunsOnlyWhenNamed}">
+                      <TextBlock Classes="small" Text="{x:Static loc:UiText.Explicit}" />
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Tags}" IsVisible="{Binding HasTags}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel ItemSpacing="4" LineSpacing="4" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <Border Classes="chip">
+                            <TextBlock Classes="small" Text="{Binding}" />
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </WrapPanel>
+                  <StackPanel Spacing="6" IsVisible="{Binding HasParameters}">
+                    <TextBlock Classes="label" Text="{x:Static loc:UiText.ParametersHeading}" />
+                    <ItemsControl ItemsSource="{Binding Parameters}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Spacing="6" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:ParameterLine">
+                          <StackPanel Spacing="2">
+                            <WrapPanel ItemSpacing="8">
+                              <TextBlock Classes="mono" FontWeight="SemiBold" Text="{Binding Name}" VerticalAlignment="Center" />
+                              <TextBlock Classes="muted small" Text="{Binding Default}" VerticalAlignment="Center" />
+                              <TextBlock
+                                Classes="muted small"
+                                Text="{Binding Choices, StringFormat={x:Static loc:UiText.ChoiceFormat}}"
+                                IsVisible="{Binding Choices.Length}"
+                                VerticalAlignment="Center"
+                              />
+                            </WrapPanel>
+                            <TextBlock
+                              Classes="small"
+                              TextWrapping="Wrap"
+                              Text="{Binding Description}"
+                              IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                  <StackPanel Spacing="6" IsVisible="{Binding HasCode}">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <TextBlock Classes="label" Text="{x:Static loc:UiText.SourceHeading}" VerticalAlignment="Center" />
+                      <SelectableTextBlock
+                        Grid.Column="1"
+                        Classes="mono muted"
+                        Margin="10,0"
+                        VerticalAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        Text="{Binding Where}"
+                      />
+                    </Grid>
+                    <Border Classes="inset" Padding="0" ClipToBounds="True">
+                      <v:CodeEditorView Code="{Binding Code}" Language="csharp" MinHeight="220" MaxHeight="560" />
+                    </Border>
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+          </Grid>
+        </Grid>
+      </Panel>
+    </Grid>
+  </Panel>
+</UserControl>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Studio's mark in the status bar and on its notifications: one colour, as Android draws it. -->
+<vector
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="32"
+  android:viewportHeight="32"
+>
+  <path
+    android:fillColor="#FFFFFF"
+    android:fillType="evenOdd"
+    android:pathData="M7,4 Q7,2 9,3 L26,18 Q27,20 25,20 L19,20 L22,26 Q23,28 19,29 L15,22 L10,26 Q7,28 7,25 Z"
+  />
+</vector>

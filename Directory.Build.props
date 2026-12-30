@@ -1,0 +1,34 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Company>Unison</Company>
+    <Authors>Nicolás Cossío Miravalles</Authors>
+    <!-- Keep local checkout paths and remote URLs out of distributed packages. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <PublishRepositoryUrl>false</PublishRepositoryUrl>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <AvaloniaXamlCreateSourceInfo>false</AvaloniaXamlCreateSourceInfo>
+    <Product>Unison</Product>
+    <!-- Each package and app has its own <Version>, in its project: docs/packages-and-versions.md. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: not every public member of the samples and tests is documented. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- Lets net48 build on machines without the targeting pack installed. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Records, init accessors and nullability attributes on netstandard2.0 and net48. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48' or '$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference
+      Include="PolySharp"
+      Version="1.15.0"
+      PrivateAssets="all"
+      IncludeAssets="runtime; build; native; contentfiles; analyzers"
+    />
+  </ItemGroup>
+</Project>

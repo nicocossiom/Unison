@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Unison.Endpoint.Avalonia</RootNamespace>
+    <Description>The automation endpoint of an Avalonia app: a JSON-RPC service on the loopback address that finds the app's controls, acts on them as the user would, reads them, waits for them and draws them, for tests and tools.</Description>
+    <PackageTags>avalonia automation testing json-rpc</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unison.Avalonia.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../abstractions/Unison.Abstractions.csproj" />
+    <ProjectReference Include="../../protocol/Unison.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The same measures of a process as the Windows Forms endpoint's. -->
+    <Compile Include="../WinForms/ProcessStats.cs" Link="ProcessStats.cs" />
+    <!-- The same recording of what a person does, over each endpoint's input. -->
+    <Compile Include="../WinForms/Recording.cs" Link="Recording.cs" />
+    <!-- The same choice of the most stable target for a control. -->
+    <Compile Include="../WinForms/TargetChooser.cs" Link="TargetChooser.cs" />
+    <!-- The same place for the windows of an app launched in the background. -->
+    <Compile Include="../WinForms/Behind.cs" Link="Behind.cs" />
+    <!-- The same lock on the foreground while acting on an app launched in the background. -->
+    <Compile Include="../WinForms/ForegroundLock.cs" Link="ForegroundLock.cs" />
+    <!-- The same reading of what the process asks of its endpoint. -->
+    <Compile Include="../WinForms/AutomationRequest.cs" Link="AutomationRequest.cs" />
+    <!-- The same place for its pop-ups: under the window in front. -->
+    <Compile Include="../WinForms/PopupsBehind.cs" Link="PopupsBehind.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../SharedVideo.cs" Link="Video/SharedVideo.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,39 @@
+<Project>
+  <!-- The project's settings beside the program: unisontest.json in the build and the published suite; unisontest.user.json,
+       one person's, in the build only, so that a suite never carries it to a server. A file removed from the project
+       goes from the output too. Copied here rather than as None items, whose metadata the SDK's AssignLinkMetadata
+       drops for items a package's targets change. -->
+  <Target Name="UnisonCopySettings" AfterTargets="CopyFilesToOutputDirectory">
+    <Copy
+      SourceFiles="$(MSBuildProjectDirectory)/%(UnisonSettings.Identity)"
+      DestinationFolder="$(OutDir)"
+      SkipUnchangedFiles="true"
+      Condition="Exists('$(MSBuildProjectDirectory)/%(UnisonSettings.Identity)')"
+    />
+    <Delete Files="$(OutDir)%(UnisonSettings.Identity)" Condition="!Exists('$(MSBuildProjectDirectory)/%(UnisonSettings.Identity)')" />
+  </Target>
+  <ItemGroup>
+    <UnisonSettings Include="unisontest.json;unisontest.user.json" />
+  </ItemGroup>
+  <Target Name="UnisonPublishSettings" AfterTargets="CopyFilesToPublishDirectory">
+    <Copy
+      SourceFiles="$(MSBuildProjectDirectory)/unisontest.json"
+      DestinationFolder="$(PublishDir)"
+      SkipUnchangedFiles="true"
+      Condition="Exists('$(MSBuildProjectDirectory)/unisontest.json')"
+    />
+  </Target>
+
+  <!-- Only describe preparation. Discovery and compilation must never build applications. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="Unison.Preparation" Value="$(MSBuildProjectDirectory)|$(Configuration)|$(Platform)" />
+  </ItemGroup>
+  <Target Name="UnisonDescribeApps" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'@(UnisonApp)' != ''">
+        <_Parameter1>Unison.App</_Parameter1>
+        <_Parameter2>%(UnisonApp.Identity)|%(UnisonApp.Project)|%(UnisonApp.SourceDirectory)|%(UnisonApp.Executable)|%(UnisonApp.WorkingDirectory)|%(UnisonApp.Framework)|%(UnisonApp.Platform)|%(UnisonApp.Configuration)|%(UnisonApp.Name)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+</Project>

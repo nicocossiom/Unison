@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <RootNamespace>Unison.Studio.iOS</RootNamespace>
+    <ApplicationId>com.unison.studio</ApplicationId>
+    <ApplicationTitle>Unison Studio</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <CodesignEntitlements>Entitlements.plist</CodesignEntitlements>
+    <IsPackable>false</IsPackable>
+    <Description>Unison Studio on iPhone and iPad: a client of shared automation servers.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.iOS" Version="12.1.6" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Studio/Unison.Studio.csproj" />
+    <!-- Reads what servers push before iOS shows it: the app carries it in its PlugIns folder. -->
+    <ProjectReference Include="../iOS.Notifications/Unison.Studio.iOS.Notifications.csproj">
+      <IsAppExtension>true</IsAppExtension>
+      <IsWatchApp>false</IsWatchApp>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Receivers/AppleDecoder.cs" Link="Video/AppleDecoder.cs" />
+    <Compile Include="../Receivers/Avc.cs" Link="Video/Avc.cs" />
+  </ItemGroup>
+</Project>

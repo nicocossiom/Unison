@@ -1,0 +1,75 @@
+# The web Studio as static files, and the automation server behind the same address: a WebSocket to this site goes on
+# to UNISON_SERVER, so the browser trusts only this site's certificate. Over plain HTTP the page is served to
+# its own computer only (localhost), where browsers allow a plain WebSocket; elsewhere it moves to HTTPS.
+{
+	admin off
+	auto_https disable_redirects
+	# A certificate from Caddy's own CA for whatever name the Studio is reached by.
+	local_certs
+	skip_install_trust
+	on_demand_tls {
+		ask http://127.0.0.1:8080/certificate-allowed
+	}
+}
+
+(studio) {
+	route {
+		respond /health 200
+
+		# Where the Studio connects first: this site, unless UNISON_STUDIO_SERVER names another server.
+		header /studio.json Content-Type application/json
+		header /studio.json Cache-Control no-store
+		respond /studio.json `{"server": "{$UNISON_STUDIO_SERVER:same-origin}"}` 200
+
+		# The CA this site's HTTPS certificates come from, to trust on the computers that open the Studio.
+		handle /unison-studio-ca.crt {
+			root * /data/caddy/pki/authorities/local
+			rewrite * /root.crt
+			header Content-Type application/x-x509-ca-cert
+			file_server
+		}
+
+		@websocket {
+			header Connection *Upgrade*
+			header Upgrade websocket
+		}
+		# The server's certificate is its own, trusted by fingerprint by other clients; this leg stays on the
+		# containers' own network.
+		reverse_proxy @websocket {$UNISON_SERVER:server:47950} {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+
+		# Files whose names carry their content's hash never change; the others are checked each time.
+		header Cache-Control no-cache
+		@hashed path_regexp \.[0-9a-z]{10}\.(js|wasm|dat|json|pdb)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		root * /srv
+		file_server {
+			precompressed br gzip
+		}
+	}
+}
+
+:8080 {
+	route {
+		# Caddy's own question before it makes a certificate: any name will do, as they come from its own CA.
+		respond /certificate-allowed 200
+		respond /no-certificate 204
+		respond /health 200
+		@elsewhere not host localhost 127.0.0.1 [::1]
+		redir @elsewhere https://{host}:{$UNISON_STUDIO_HTTPS_PORT:8443}{uri}
+	}
+	import studio
+}
+
+:8443 {
+	tls {
+		on_demand
+		# A manager of its own, which never has one, keeps Caddy from asking Tailscale for *.ts.net names: there is no
+		# Tailscale in the container, and the handshake would fail instead of using the CA above.
+		get_certificate http http://127.0.0.1:8080/no-certificate
+	}
+	import studio
+}

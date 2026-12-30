@@ -1,0 +1,457 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.ComputersView"
+  x:DataType="vm:ComputersViewModel"
+>
+  <UserControl.Styles>
+    <!-- A computer's card: a button that shows it below; its border is the accent while it is the one shown. -->
+    <Style Selector="Button.computer">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0,0,12,12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.computer:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.computer:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.computer:pointerover Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="Button.computer.chosen Border.card">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+    </Style>
+    <!-- A pool's actions: at its right, or under it on a phone. -->
+    <Style Selector="Grid.pool > :is(Control).actions">
+      <Setter Property="Grid.Column" Value="2" />
+      <Setter Property="Margin" Value="12,0,0,0" />
+    </Style>
+    <Style Selector="Grid.pool.narrow > :is(Control).actions">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="ProgressBar.capacity">
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="Height" Value="6" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <!-- A computer, as a card to choose. -->
+    <DataTemplate DataType="vm:ComputerCard">
+      <Button Classes="computer" Classes.chosen="{Binding Chosen}" Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding Name}">
+        <Border Classes="card">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Panel Margin="0,2,12,0" VerticalAlignment="Top">
+              <PathIcon Data="{StaticResource Icon.ThisComputer}" Classes="large muted" IsVisible="{Binding IsThis}" />
+              <PathIcon Data="{StaticResource Icon.Windows}" Classes="large muted" IsVisible="{Binding IsVirtual}" />
+              <PathIcon Data="{StaticResource Icon.Computer}" Classes="large muted" IsVisible="{Binding IsConnected}" />
+            </Panel>
+            <StackPanel Grid.Column="1" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted small" Text="{Binding Tag}" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}" />
+              </StackPanel>
+              <TextBlock Classes="muted small" Text="{Binding KindText}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted small" Text="{Binding Holder}" TextTrimming="CharacterEllipsis" IsVisible="{Binding Holder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Top">
+              <Border Classes="chip busy" HorizontalAlignment="Right" IsVisible="{Binding Busy}">
+                <TextBlock Classes="small" Text="{Binding StateText}" />
+              </Border>
+              <StackPanel
+                Orientation="Horizontal"
+                Spacing="6"
+                HorizontalAlignment="Right"
+                IsVisible="{Binding Live}"
+                ToolTip.Tip="{x:Static loc:UiText.ItsDesktopCanBeSeen}"
+              >
+                <Border Classes="dot pass" VerticalAlignment="Center" />
+                <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Live}" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Button>
+    </DataTemplate>
+
+    <!-- Adding or changing a connected computer. -->
+    <DataTemplate DataType="vm:LabComputerForm">
+      <StackPanel Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
+        <TextBlock Classes="heading" Text="{Binding Heading}" />
+        <WrapPanel ItemSpacing="16" LineSpacing="8">
+          <RadioButton Name="ModeDirectHost" GroupName="LabConnectionMode" Content="{x:Static loc:UiText.InstalledHostNoSsh}" IsChecked="{Binding DirectHost}" />
+          <RadioButton Name="ModeSsh" GroupName="LabConnectionMode" Content="{x:Static loc:UiText.OverSsh}" IsChecked="{Binding UseSsh}" />
+        </WrapPanel>
+        <Button Name="PasteConnectionInfo" Click="PasteConnectionInfo" IsVisible="{Binding DirectHost}" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.Copy}" Classes="small" />
+            <TextBlock Text="{x:Static loc:UiText.PasteConnectionInfo}" />
+          </StackPanel>
+        </Button>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Name}" />
+          <TextBox Name="LabName" Text="{Binding Name}" PlaceholderText="lab-1" AutomationProperties.Name="{x:Static loc:UiText.Name}" />
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Address}" />
+          <TextBox Name="LabAddress" Text="{Binding Address}" PlaceholderText="{x:Static loc:UiText.IpOrHost47900OrNameWhen}" AutomationProperties.Name="{x:Static loc:UiText.Address}" />
+        </StackPanel>
+        <StackPanel Spacing="12" IsVisible="{Binding DirectHost}">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="muted small" Text="{x:Static loc:UiText.HostKey}" />
+            <TextBox Name="LabHostKey" Text="{Binding HostKey}" PasswordChar="•" PlaceholderText="{x:Static loc:UiText.OptionalIfMatchingServerSLabKey}" AutomationProperties.Name="{x:Static loc:UiText.HostKey}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Fingerprint}" />
+            <TextBox Name="LabHostFingerprint" Text="{Binding HostFingerprint}" PlaceholderText="{x:Static loc:UiText.OptionalSha256CertificateFingerprint}" AutomationProperties.Name="{x:Static loc:UiText.Fingerprint}" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Spacing="12" IsVisible="{Binding UseSsh}">
+          <Grid ColumnDefinitions="*,12,140">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="muted small" Text="{x:Static loc:UiText.SshUser}" />
+              <TextBox Name="LabUser" Text="{Binding User}" PlaceholderText="{x:Static loc:UiText.AsSshIsConfigured}" AutomationProperties.Name="{x:Static loc:UiText.SshUser}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Port}" />
+              <NumericUpDown Name="LabPort" Value="{Binding Port}" Minimum="1" Maximum="65535" Increment="1" FormatString="0"
+                             PlaceholderText="22" AutomationProperties.Name="{x:Static loc:UiText.Port}" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="muted small" Text="{x:Static loc:UiText.KeyFile}" />
+            <TextBox Name="LabKeyFile" Text="{Binding KeyFile}" PlaceholderText="{x:Static loc:UiText.TheServerSOwnSshKeys}" AutomationProperties.Name="{x:Static loc:UiText.KeyFile}" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{x:Static loc:UiText.APrivateKeyOnTheServerS}" />
+          </StackPanel>
+        </StackPanel>
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Name="LabSave" Classes="primary" Command="{Binding SaveCommand}" IsEnabled="{Binding Idle}">
+            <Panel>
+              <TextBlock Text="{x:Static loc:UiText.Add}" IsVisible="{Binding IsNew}" />
+              <TextBlock Text="{x:Static loc:UiText.Save}" IsVisible="{Binding !IsNew}" />
+            </Panel>
+          </Button>
+          <Button Name="LabCheck" Command="{Binding CheckCommand}" IsEnabled="{Binding Idle}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource Icon.Plug}" Classes="small" />
+              <TextBlock Text="{x:Static loc:UiText.Check}" IsVisible="{Binding !Checking}" />
+              <TextBlock Text="{x:Static loc:UiText.CheckingPrompt}" IsVisible="{Binding Checking}" />
+            </StackPanel>
+          </Button>
+          <Button Name="LabCancel" Classes="ghost" Content="{x:Static loc:UiText.Cancel}" Command="{Binding CancelCommand}" />
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding Found}" IsVisible="{Binding Found.Count}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:CheckLine">
+              <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                <Panel Margin="0,1,8,0" VerticalAlignment="Top">
+                  <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" IsVisible="{Binding Pass}" />
+                  <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding Fail}" />
+                  <PathIcon Data="{StaticResource Icon.Info}" Classes="small muted" IsVisible="{Binding Neutral}" />
+                </Panel>
+                <SelectableTextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" />
+              </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <ScrollViewer>
+    <StackPanel Classes="page" Classes.narrow="{Binding Main.IsNarrow}">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Classes="header">
+          <TextBlock Classes="title" Text="{x:Static loc:UiText.Computers}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.ChooseOneToSeeItsDesktop}" />
+        </StackPanel>
+        <Border Grid.Column="1" Classes="chip" Margin="12,0,0,0" IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Name="ComputersSummary" Classes="small" Text="{Binding Summary}" />
+        </Border>
+      </Grid>
+
+      <!-- The server's own desktop. -->
+      <StackPanel Spacing="8" IsVisible="{Binding ThisComputer, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Classes="heading" Text="{x:Static loc:UiText.TheServerSComputer}" VerticalAlignment="Center" />
+          <Button
+            Classes="help"
+            ToolTip.Tip="{x:Static loc:UiText.RunsUseTheDesktopOfTheComputer}"
+          >
+            <PathIcon Data="{StaticResource Icon.Help}" Classes="small" />
+          </Button>
+        </StackPanel>
+        <UniformGrid Columns="{Binding Main.Columns}">
+          <ContentControl Name="ServerComputer" Content="{Binding ThisComputer}" />
+        </UniformGrid>
+      </StackPanel>
+
+      <!-- Virtual machines, by pool. -->
+      <StackPanel Spacing="8" IsVisible="{Binding Pools.Count}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Classes="heading" Text="{x:Static loc:UiText.VirtualMachines}" VerticalAlignment="Center" />
+          <Button
+            Classes="help"
+            ToolTip.Tip="{x:Static loc:UiText.CopiesOfAPreparedWindowsStartedFor}"
+          >
+            <PathIcon Data="{StaticResource Icon.Help}" Classes="small" />
+          </Button>
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Pools}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:PoolCard">
+              <Border Classes="card" Margin="0,0,0,12">
+                <Grid
+                  Classes="pool"
+                  Classes.narrow="{Binding !$parent[UserControl].((vm:ComputersViewModel)DataContext).Main.IsWide}"
+                  ColumnDefinitions="Auto,*,Auto"
+                  RowDefinitions="Auto,Auto,Auto"
+                >
+                  <PathIcon Data="{StaticResource Icon.Windows}" Classes="large muted" Margin="0,2,12,0" VerticalAlignment="Top" />
+                  <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Text="{Binding Os}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <Button Classes="help" ToolTip.Tip="{Binding Details}" AutomationProperties.Name="{x:Static loc:UiText.Details}">
+                        <PathIcon Data="{StaticResource Icon.Info}" Classes="small" />
+                      </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <ProgressBar Classes="capacity" Value="{Binding Fill}" Minimum="0" Maximum="100" Width="160" VerticalAlignment="Center" />
+                      <TextBlock Classes="muted small" Text="{Binding Capacity}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
+                  <WrapPanel
+                    Classes="actions"
+                    ItemSpacing="8"
+                    LineSpacing="8"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Right"
+                    IsVisible="{Binding ByHand}"
+                  >
+                    <ToggleSwitch
+                      IsChecked="{Binding Keep}"
+                      OnContent="{x:Static loc:UiText.KeepIt}"
+                      OffContent="{x:Static loc:UiText.KeepIt}"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).CanGet}"
+                      ToolTip.Tip="{x:Static loc:UiText.KeepItsChangesForUpToA}"
+                    />
+                    <NumericUpDown
+                      Value="{Binding Hours}"
+                      Minimum="0.25"
+                      Maximum="744"
+                      Increment="1"
+                      FormatString="0.## h"
+                      Width="130"
+                      IsVisible="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).CanGet}"
+                      ToolTip.Tip="{x:Static loc:UiText.ForHowLong}"
+                    />
+                    <Button Classes="ghost" Command="{Binding ToggleSizingCommand}" ToolTip.Tip="{x:Static loc:UiText.MemoryProcessorsAndDiskOfTheNext}"
+                            IsVisible="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).CanGet}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{x:Static loc:UiText.Size}" />
+                        <Panel>
+                          <PathIcon Data="{StaticResource Icon.ChevronDown}" Classes="small muted" IsVisible="{Binding !Sizing}" />
+                          <PathIcon Data="{StaticResource Icon.ChevronDown}" Classes="small muted" IsVisible="{Binding Sizing}" RenderTransform="rotate(180deg)" />
+                        </Panel>
+                      </StackPanel>
+                    </Button>
+                    <Button
+                      Name="GetOne"
+                      Classes="primary"
+                      Command="{Binding GetCommand}"
+                      IsVisible="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).CanGet}"
+                      ToolTip.Tip="{x:Static loc:UiText.ReadyInAboutAMinute}"
+                    >
+                      <Button.IsEnabled>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding Path="Room" />
+                          <Binding Path="!$parent[UserControl].((vm:ComputersViewModel)DataContext).Getting" />
+                        </MultiBinding>
+                      </Button.IsEnabled>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{StaticResource Icon.Add}" Classes="small" />
+                        <TextBlock Text="{x:Static loc:UiText.GetOne}" />
+                      </StackPanel>
+                    </Button>
+                  </WrapPanel>
+                  <TextBlock Classes="actions muted small" VerticalAlignment="Center" IsVisible="{Binding !ByHand}" Text="{x:Static loc:UiText.ForRunsOnly}" />
+                  <WrapPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ItemSpacing="16" LineSpacing="12" Margin="0,16,0,0" IsVisible="{Binding Sizing}">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Memory}" />
+                      <NumericUpDown Value="{Binding MemoryGb}" Minimum="1" Maximum="{Binding MostMemoryGb}" Increment="1" FormatString="0.# GB" Width="140"
+                                     AutomationProperties.Name="{x:Static loc:UiText.Memory}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Processors}" />
+                      <NumericUpDown Value="{Binding Cpus}" Minimum="1" Maximum="{Binding MostCpus}" Increment="1" FormatString="0" Width="140"
+                                     AutomationProperties.Name="{x:Static loc:UiText.Processors}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Disk}" />
+                      <NumericUpDown Value="{Binding DiskGb}" Minimum="16" Maximum="2048" Increment="16" FormatString="0 GB" Width="170"
+                                     PlaceholderText="{x:Static loc:UiText.AsTheImage}" AutomationProperties.Name="{x:Static loc:UiText.Disk}" />
+                    </StackPanel>
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" MaxWidth="360" VerticalAlignment="Bottom"
+                               Text="{x:Static loc:UiText.AnotherSizeStartsSlowerTheFirstTime}" />
+                  </WrapPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ItemsControl ItemsSource="{Binding Machines}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).Main.Columns}" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding !Machines.Count}" Text="{x:Static loc:UiText.NoneRunning}" />
+      </StackPanel>
+
+      <!-- Computers connected to the server. -->
+      <StackPanel Spacing="8">
+        <Grid Classes="actions" Classes.narrow="{Binding Main.IsNarrow}" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.ConnectedComputers}" VerticalAlignment="Center" />
+            <Button
+              Classes="help"
+              ToolTip.Tip="{x:Static loc:UiText.ReachedOverSshEachRunCopiesThe}"
+            >
+              <PathIcon Data="{StaticResource Icon.Help}" Classes="small" />
+            </Button>
+          </StackPanel>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Name="ImportComputers" Classes="ghost" Command="{Binding ImportComputersCommand}" IsVisible="{Binding CanManage}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource Icon.Upload}" Classes="small" />
+                <TextBlock Text="{x:Static loc:UiText.ImportPrompt}" />
+              </StackPanel>
+            </Button>
+            <Button Name="AddComputer" Classes="ghost" Command="{Binding AddComputerCommand}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="CanManage" />
+                  <Binding Path="NewForm" Converter="{x:Static ObjectConverters.IsNull}" />
+                </MultiBinding>
+              </Button.IsVisible>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource Icon.Add}" Classes="small" />
+                <TextBlock Text="{x:Static loc:UiText.AddComputer}" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+        </Grid>
+        <Border Classes="card" Margin="0,0,0,12" IsVisible="{Binding NewForm, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ContentControl Content="{Binding NewForm}" />
+        </Border>
+        <ItemsControl Name="LabComputerList" ItemsSource="{Binding Connected}" IsVisible="{Binding Connected.Count}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).Main.Columns}" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <Border Classes="card">
+          <Border.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!Connected.Count" />
+              <Binding Path="NewForm" Converter="{x:Static ObjectConverters.IsNull}" />
+            </MultiBinding>
+          </Border.IsVisible>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.NoneYet}" />
+        </Border>
+      </StackPanel>
+
+      <!-- The computer chosen: its desktop, live, and what can be done with it. -->
+      <Border Classes="card" IsVisible="{Binding Chosen, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="title" Text="{Binding Chosen.Name, FallbackValue=''}" />
+                <Border Classes="chip busy" VerticalAlignment="Center" IsVisible="{Binding Chosen.Busy, FallbackValue=False}">
+                  <TextBlock Classes="small" Text="{Binding Chosen.StateText, FallbackValue=''}" />
+                </Border>
+              </StackPanel>
+              <TextBlock Classes="muted" Text="{Binding Chosen.KindText, FallbackValue=''}" />
+              <TextBlock Classes="muted" Text="{Binding Chosen.Holder, FallbackValue=''}" IsVisible="{Binding Chosen.Holder, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+            </StackPanel>
+            <WrapPanel Grid.Column="1" ItemSpacing="8" VerticalAlignment="Top">
+              <WrapPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="Chosen.Held" FallbackValue="False" />
+                  <Binding Path="CanGet" />
+                </MultiBinding>
+              </WrapPanel.IsVisible>
+              <Button Command="{Binding ExtendCommand}" ToolTip.Tip="{x:Static loc:UiText.KeepItForTheHoursSetAbove}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Clock}" Classes="small" />
+                  <TextBlock Text="{x:Static loc:UiText.MoreTime}" />
+                </StackPanel>
+              </Button>
+              <Button Name="GiveBack" Classes="danger" Command="{Binding ReleaseCommand}" ToolTip.Tip="{x:Static loc:UiText.ItIsThrownAwayWithItsChanges}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                  <TextBlock Text="{x:Static loc:UiText.GiveBack}" IsVisible="{Binding !ConfirmingRelease}" />
+                  <TextBlock Text="{x:Static loc:UiText.PressAgainToThrowItAway}" IsVisible="{Binding ConfirmingRelease}" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+            <WrapPanel Grid.Column="1" ItemSpacing="8" VerticalAlignment="Top">
+              <WrapPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="Chosen.IsConnected" FallbackValue="False" />
+                  <Binding Path="CanManage" />
+                  <Binding Path="EditForm" Converter="{x:Static ObjectConverters.IsNull}" />
+                </MultiBinding>
+              </WrapPanel.IsVisible>
+              <Button Name="EditComputer" Command="{Binding EditChosenCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Edit}" Classes="small" />
+                  <TextBlock Text="{x:Static loc:UiText.Edit}" />
+                </StackPanel>
+              </Button>
+              <Button Name="RemoveComputer" Classes="danger" Command="{Binding RemoveChosenCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                  <TextBlock Text="{x:Static loc:UiText.Remove}" IsVisible="{Binding !ConfirmingRemove}" />
+                  <TextBlock Text="{x:Static loc:UiText.PressAgainToRemove}" IsVisible="{Binding ConfirmingRemove}" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+          </Grid>
+          <ContentControl Content="{Binding EditForm}" IsVisible="{Binding EditForm, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ContentControl Content="{Binding Screen}" />
+          <TextBlock
+            Classes="muted"
+            TextWrapping="Wrap"
+            IsVisible="{Binding Screen, Converter={x:Static ObjectConverters.IsNull}}"
+            Text="{x:Static loc:UiText.ItsDesktopShowsHereDuringARun}"
+          />
+          <StackPanel Spacing="8" IsVisible="{Binding Monitor, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.Activity}" />
+            <v:MonitorView
+              DataContext="{Binding Monitor}"
+              Columns="{Binding $parent[UserControl].((vm:ComputersViewModel)DataContext).Main.Columns, Converter={x:Static v:AtMost.Two}}"
+            />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

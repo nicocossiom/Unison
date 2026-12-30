@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../src/apps/Studio/Studio/Settings.cs" Link="Studio/Settings.cs" />
+    <Compile Include="../../src/apps/Studio/Studio/Localization/UiText*.cs" Link="Studio/%(Filename).cs" />
+    <!-- How the Studio reads, checks and completes JSON against a schema: plain code, tested here. -->
+    <Compile Include="../../src/apps/Studio/Studio/ViewModels/JsonSchemas.cs" Link="Studio/JsonSchemas.cs" />
+    <!-- How the Studio words how a run went and asks for a rerun of what failed. -->
+    <Compile Include="../../src/apps/Studio/Studio/ViewModels/FailureText.cs" Link="Studio/FailureText.cs" />
+    <Compile Include="../../src/apps/Studio/Studio/ViewModels/TestDraft.cs" Link="Studio/TestDraft.cs" />
+    <Compile Include="../../src/apps/Studio/Studio/ViewModels/RecordingCheck.cs" Link="Studio/RecordingCheck.cs" />
+    <Compile Include="../../src/apps/Studio/Studio/ViewModels/RunOutcomes.cs" Link="Studio/RunOutcomes.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/driver/Driver/Unison.Driver.csproj" />
+    <!-- For ISampleService; the tests run the sample's own builds as processes. -->
+    <ProjectReference Include="../../samples/AutomationSample/AutomationSample.csproj" />
+    <ProjectReference Include="../../src/apps/Host/Platform.Windows/Unison.Host.Platform.Windows.csproj" />
+    <ProjectReference Include="../../src/apps/Host/Avalonia/Unison.Host.Avalonia.csproj" ReferenceOutputAssembly="false" />
+    <!-- Run as a process by the host's tests. -->
+    <ProjectReference
+      Include="../../src/apps/Host/Unison.Host.csproj"
+      ReferenceOutputAssembly="false"
+      SkipGetTargetFrameworkProperties="true"
+      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier"
+    />
+    <!-- Run as a process by the tests of what it prints when an app drops the connection. -->
+    <ProjectReference Include="../../src/apps/Cli/Unison.Cli.csproj" ReferenceOutputAssembly="false" />
+    <!-- Suites, setups and the server, for the test model's tests. -->
+    <ProjectReference Include="../../src/apps/Server/Unison.Server.csproj" />
+    <!-- The declared tests here get their manifest written, as a test project's would. -->
+    <ProjectReference
+      Include="../../src/driver/Generators/Unison.Driver.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+    <!-- The hostless launch test prepares this compiled program. -->
+    <ProjectReference Include="../../samples/SampleUiTests/SampleUiTests.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The sample is driven on .NET Framework too: build that one as well. -->
+  <Target Name="BuildSampleForNet48" BeforeTargets="Build">
+    <MSBuild
+      Projects="../../samples/AutomationSample/AutomationSample.csproj"
+      Properties="TargetFramework=net48;Configuration=$(Configuration)"
+      Targets="Build"
+    />
+  </Target>
+  <ItemGroup>
+    <Compile Include="../CongestionLab/VideoFeedback.cs" />
+    <Compile Include="../../src/apps/Studio/Desktop/Congestion/**/*.cs" />
+    <Compile Include="../../src/apps/Studio/Receivers/Avc.cs" Link="Studio/Avc.cs" />
+    <Using Include="System" />
+  </ItemGroup>
+</Project>

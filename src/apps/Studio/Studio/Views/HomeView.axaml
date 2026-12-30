@@ -1,0 +1,218 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.HomeView"
+  x:DataType="vm:HomeViewModel"
+>
+  <ScrollViewer>
+    <StackPanel Classes="page" Classes.narrow="{Binding Main.IsNarrow}">
+      <!-- The server, and the one thing most people come for. -->
+      <Grid Classes="actions" Classes.narrow="{Binding Main.IsNarrow}" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.ServerHeading}" />
+          <TextBlock Name="ServerName" Classes="display" Text="{Binding Main.Current.DisplayName, FallbackValue='No server'}" TextTrimming="CharacterEllipsis" />
+          <WrapPanel ItemSpacing="8" LineSpacing="4">
+            <Border Classes="dot" Classes.pass="{Binding Main.Connected}" Classes.idle="{Binding !Main.Connected}" />
+            <TextBlock Name="ConnectionState" Classes="muted" Text="{Binding Main.ConnectionText}" />
+            <TextBlock
+              Classes="muted"
+              Text="·"
+              IsVisible="{Binding Main.Current.Where, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"
+            />
+            <TextBlock Name="ServerWhere" Classes="muted" Text="{Binding Main.Current.Where, FallbackValue=''}" />
+          </WrapPanel>
+        </StackPanel>
+        <WrapPanel ItemSpacing="8" LineSpacing="6" VerticalAlignment="Center">
+          <Button
+            Name="AddTestProject"
+            Command="{Binding Main.Run.AddSuiteCommand}"
+            IsVisible="{Binding Main.Info.Tester, FallbackValue=True}"
+            ToolTip.Tip="{Binding Main.AddSuiteTip}"
+          >
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource Icon.Upload}" Classes="small" />
+              <TextBlock Text="{x:Static loc:UiText.AddTestProject}" />
+            </StackPanel>
+          </Button>
+          <Button
+            Name="OpenWorkbench"
+            Classes="primary"
+            Command="{Binding Main.ShowCommand}"
+            CommandParameter="run"
+            IsVisible="{Binding Main.Info.Tester, FallbackValue=True}"
+          >
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource Icon.Run}" Classes="small" />
+              <TextBlock Text="{x:Static loc:UiText.OpenWorkbench}" />
+            </StackPanel>
+          </Button>
+        </WrapPanel>
+      </Grid>
+
+      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding Main.Connecting}">
+        <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+        <TextBlock Classes="muted" Text="{x:Static loc:UiText.StartingLocalAutomationServerPrompt}" VerticalAlignment="Center" />
+      </StackPanel>
+
+      <!-- At a glance. -->
+      <UniformGrid Columns="{Binding Main.IsNarrow, Converter={x:Static v:Choose.SummaryColumns}}" Margin="-8">
+        <Border Classes="card" Margin="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="label" Text="{x:Static loc:UiText.RunningNowHeading}" />
+              <TextBlock Classes="metric" Text="{Binding RunningCount}" />
+              <TextBlock Classes="muted small" Text="{x:Static loc:UiText.ActiveOrQueued}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Data="{StaticResource Icon.Run}" Classes="large busy" VerticalAlignment="Top" />
+          </Grid>
+        </Border>
+        <Border Classes="card" Margin="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="label" Text="{x:Static loc:UiText.PassedHeading}" />
+              <TextBlock Classes="metric" Text="{Binding PassRate}" />
+              <TextBlock Classes="muted small" Text="{Binding PassRateOf}" />
+            </StackPanel>
+            <PathIcon Grid.Column="1" Data="{StaticResource Icon.Pass}" Classes="large pass" VerticalAlignment="Top" />
+          </Grid>
+        </Border>
+        <Border Classes="card" Margin="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="label" Text="{x:Static loc:UiText.ComputersHeading}" />
+              <TextBlock Classes="metric">
+                <Run Text="{Binding Available}" />
+                <Run Text="{Binding AvailableLabel}" FontSize="14" FontWeight="Normal" />
+              </TextBlock>
+              <!-- The line breaks between runs are the spaces between their words. -->
+              <TextBlock Classes="muted small" TextWrapping="Wrap">
+                <Run Text="{Binding Busy}" />
+                <Run Text="{x:Static loc:UiText.InUse}" />
+                <Run Text="{Binding VirtualRunning}" />
+                <Run Text="{x:Static loc:UiText.Of}" />
+                <Run Text="{Binding VirtualMost}" />
+                <Run Text="{x:Static loc:UiText.VirtualMachinesLabel}" />
+              </TextBlock>
+            </StackPanel>
+            <PathIcon Grid.Column="1" Data="{StaticResource Icon.Computers}" Classes="large muted" VerticalAlignment="Top" />
+          </Grid>
+        </Border>
+      </UniformGrid>
+
+      <!-- Whether this computer's own server is ready to test; only where the Studio can run one. -->
+      <Border Classes="card" IsVisible="{Binding Computer, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="10" DataContext="{Binding Computer}" x:DataType="vm:ComputerReadinessViewModel">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="heading" Text="{Binding Heading}" VerticalAlignment="Center" />
+              <Border
+                Classes="dot"
+                Margin="4,0,0,0"
+                Classes.pass="{Binding Ready}"
+                Classes.fail="{Binding Failed}"
+                Classes.idle="{Binding Unchecked}"
+              />
+              <TextBlock Classes="muted" Text="{Binding Summary}" VerticalAlignment="Center" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="link" Content="{x:Static loc:UiText.CheckAgain}" Command="{Binding CheckAgainCommand}" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:ReadinessRow">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Border
+                    Classes="dot"
+                    VerticalAlignment="Top"
+                    Margin="0,6,0,0"
+                    Classes.pass="{Binding Passed}"
+                    Classes.fail="{Binding Failed}"
+                    Classes.idle="{Binding Idle}"
+                  />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted small" Text="{Binding Todo}" TextWrapping="Wrap" IsVisible="{Binding HasTodo}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Recent runs: one bar each, its height how long it took. -->
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.RecentRuns}" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="link" Content="{x:Static loc:UiText.AllResults}" Command="{Binding Main.ShowCommand}" CommandParameter="results" />
+          </Grid>
+          <TextBlock Classes="muted" Text="{x:Static loc:UiText.NoRunsYet}" IsVisible="{Binding !Bars.Count}" />
+          <ItemsControl ItemsSource="{Binding Bars}" Height="64" IsVisible="{Binding Bars.Count}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:RunBar">
+                <Border
+                  Width="14"
+                  Height="{Binding Height}"
+                  VerticalAlignment="Bottom"
+                  CornerRadius="3,3,0,0"
+                  Classes="bar"
+                  Classes.pass="{Binding Passed}"
+                  ToolTip.Tip="{Binding Tip}"
+                >
+                  <Border.Styles>
+                    <Style Selector="Border.bar">
+                      <Setter Property="Background" Value="{DynamicResource Fail}" />
+                    </Style>
+                    <Style Selector="Border.bar.pass">
+                      <Setter Property="Background" Value="{DynamicResource Pass}" />
+                    </Style>
+                  </Border.Styles>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- The server's computer, live. -->
+      <StackPanel Spacing="4" IsVisible="{Binding Main.Connected}">
+        <TextBlock Classes="heading" Text="{x:Static loc:UiText.ServerComputer}" />
+        <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Machine}" Margin="0,0,0,12" />
+        <v:MonitorView
+          DataContext="{Binding Monitor}"
+          Columns="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).Main.Columns, Converter={x:Static v:AtMost.Two}}"
+        />
+      </StackPanel>
+
+      <UniformGrid Columns="{Binding Main.Columns, Converter={x:Static v:AtMost.Two}}" Margin="-8">
+        <Border Classes="card" Margin="8" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.RunningNow}" />
+            <TextBlock Classes="muted" Text="{x:Static loc:UiText.NothingRunning}" IsVisible="{Binding !Running.Count}" />
+            <ItemsControl ItemsSource="{Binding Running}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" Margin="8" VerticalAlignment="Top">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.LastResults}" />
+            <TextBlock Classes="muted" Text="{x:Static loc:UiText.NoneYetLabel}" IsVisible="{Binding !Recent.Count}" />
+            <ItemsControl ItemsSource="{Binding Recent}" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

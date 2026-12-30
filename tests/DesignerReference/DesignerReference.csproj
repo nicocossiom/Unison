@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Update="ReferencePanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="ReferencePanel.Designer.cs">
+      <DependentUpon>ReferencePanel.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+</Project>

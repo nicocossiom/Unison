@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Unison.Client</RootNamespace>
+    <Description>What talks to an automation server: its calls and records, and a connection over a secure WebSocket. On a desktop also what the Studio and the command line share besides: building a test project into a suite, starting the local server, and checking a computer is ready.</Description>
+    <!-- Inside Studio, the server and the command line; not a package of its own. -->
+    <IsPackable>false</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+    <PackageReference Include="PolyType" Version="1.4.1" />
+    <!-- The suites' manifests (Driver); the host's contract and screen sharing, relayed by the server (Machine). -->
+    <ProjectReference Include="../../driver/Driver/Unison.Driver.csproj" />
+    <ProjectReference Include="../../driver/Machine/Unison.Machine.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Declared UI tests of the Avalonia sample: a suite that carries the app it tests, so it runs on any computer. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The app under test: built and carried in the suite, launched by tests as "sample". -->
+    <UnisonApp Include="sample" Project="../AutomationSample.Avalonia/AutomationSample.Avalonia.csproj" Framework="net10.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/driver/Testing/Unison.Testing.csproj" />
+    <!-- The package carries the Driver; a project reference to Testing does not pass it on. -->
+    <ProjectReference Include="../../src/driver/Driver/Unison.Driver.csproj" />
+    <ProjectReference
+      Include="../../src/driver/Generators/Unison.Driver.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+  <!-- A project that references the driver by project, not by package, imports what the packages bring. -->
+  <Import Project="../../src/driver/Testing/build/Unison.Testing.props" />
+  <Import Project="../../src/driver/Testing/build/Unison.Testing.targets" />
+</Project>

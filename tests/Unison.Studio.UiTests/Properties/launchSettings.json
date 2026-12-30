@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "All tests": {
+      "commandName": "Project"
+    },
+    "Starting": {
+      "commandName": "Project",
+      "commandLineArgs": "--test \"S01.*\""
+    }
+  }
+}

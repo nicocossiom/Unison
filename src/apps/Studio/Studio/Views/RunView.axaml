@@ -1,0 +1,1118 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:p="using:Unison.Client"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.RunView"
+  x:DataType="vm:RunViewModel"
+>
+  <UserControl.Styles>
+    <Style Selector="Button.step.shown /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    </Style>
+    <Style Selector="TreeViewItem" x:DataType="vm:ControlRow">
+      <Setter Property="IsExpanded" Value="{Binding Open, Mode=TwoWay}" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Responsive Workbench: 2-column split pane on desktop/medium, Configure/Live tabs on narrow/mobile -->
+  <Grid RowDefinitions="Auto,*">
+    <!-- Narrow/mobile segmented tab bar -->
+    <Border
+      Grid.Row="0"
+      Classes="toolbar"
+      Padding="12,6"
+      IsVisible="{Binding Main.IsNarrow}"
+    >
+      <UniformGrid Columns="2">
+        <RadioButton
+          Classes="tab"
+          GroupName="workbenchMobile"
+          HorizontalAlignment="Center"
+          Margin="0"
+          Name="MobileConfigure" Content="{x:Static loc:UiText.Configure}"
+          Command="{Binding SetMobileTabCommand}"
+          CommandParameter="config"
+          IsChecked="{Binding !MobileLive, Mode=OneWay}"
+        />
+        <RadioButton
+          Classes="tab"
+          GroupName="workbenchMobile"
+          HorizontalAlignment="Center"
+          Margin="0"
+          Name="MobileReview" Content="{x:Static loc:UiText.ReviewLive}"
+          Command="{Binding SetMobileTabCommand}"
+          CommandParameter="resume"
+          IsChecked="{Binding MobileLive, Mode=OneWay}"
+        />
+      </UniformGrid>
+    </Border>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="340" MinWidth="260" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <!-- ===== LEFT PANE: Suites, Tests, Parameters & Target Computers ===== -->
+      <Border
+        Grid.Column="0"
+        Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}"
+        HorizontalAlignment="Stretch"
+        Background="{DynamicResource Panel}"
+        BorderBrush="{DynamicResource Line}"
+        BorderThickness="0,0,1,0"
+      >
+        <Border.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.Or}">
+            <Binding Path="!Main.IsNarrow" />
+            <Binding Path="!MobileLive" />
+          </MultiBinding>
+        </Border.IsVisible>
+        <Grid RowDefinitions="*,Auto">
+          <ScrollViewer Grid.Row="0" IsEnabled="{Binding !Busy}">
+        <StackPanel Margin="14" Spacing="14">
+          <!-- Suite header -->
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label" Text="{x:Static loc:UiText.TestSuiteHeading}" VerticalAlignment="Center" />
+              <Button
+                Grid.Column="1"
+                Classes="ghost icon"
+                Width="28"
+                Height="28"
+                Name="AddSuite"
+                Command="{Binding AddSuiteCommand}"
+                IsVisible="{Binding Main.Info.Tester, FallbackValue=False}"
+                ToolTip.Tip="{Binding Main.AddSuiteTip}"
+              >
+                <PathIcon Data="{StaticResource Icon.Upload}" Classes="small" />
+              </Button>
+            </Grid>
+
+            <TextBlock Classes="muted small" Text="{x:Static loc:UiText.NoTestSuitesYet}" IsVisible="{Binding NoSuites}" />
+
+            <Button
+              Name="AddFirstSuite"
+              Classes="primary"
+              HorizontalAlignment="Stretch"
+              Command="{Binding AddSuiteCommand}"
+            >
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="NoSuites" />
+                  <Binding Path="Main.Info.Tester" FallbackValue="False" />
+                </MultiBinding>
+              </Button.IsVisible>
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <PathIcon Data="{StaticResource Icon.Upload}" Classes="small" />
+                <TextBlock Text="{x:Static loc:UiText.AddTestProjectOrSuite}" />
+              </StackPanel>
+            </Button>
+
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !NoSuites}">
+              <ComboBox
+                Name="RunSuiteChoice"
+                ItemsSource="{Binding Suites}"
+                SelectedItem="{Binding Suite}"
+                HorizontalAlignment="Stretch"
+                PlaceholderText="{x:Static loc:UiText.TestSuite}"
+              />
+              <ComboBox
+                Name="RunVersionChoice"
+                Grid.Column="1"
+                ItemsSource="{Binding Versions}"
+                SelectedItem="{Binding Version}"
+                Margin="6,0,0,0"
+                MinWidth="76"
+                ToolTip.Tip="{x:Static loc:UiText.SuiteVersionNewestFirst}"
+              >
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding StringFormat='v{0}'}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+
+            <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding Tags.Count}"
+                       Text="{x:Static loc:UiText.SelectByTagTestsMatchingAnySelected}" />
+            <WrapPanel Name="RunTags" ItemSpacing="6" LineSpacing="6" IsVisible="{Binding Tags.Count}">
+              <ItemsControl ItemsSource="{Binding ShownTags}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:TagChoice">
+                    <ToggleButton
+                      Classes="ghost"
+                      IsChecked="{Binding Picked}"
+                      MinHeight="24"
+                      Padding="8,2"
+                      ToolTip.Tip="{x:Static loc:UiText.SelectOnlyTestsMatchingAnyActiveTag}"
+                      Content="{Binding Tag}"
+                    />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button
+                Name="MoreTags"
+                Classes="link"
+                MinHeight="24"
+                VerticalAlignment="Center"
+                Content="{Binding MoreTagsText}"
+                Command="{Binding ToggleTagsCommand}"
+                IsVisible="{Binding HasMoreTags}"
+              />
+            </WrapPanel>
+          </StackPanel>
+
+          <!-- Test selector -->
+          <StackPanel Spacing="6" IsVisible="{Binding Tests.Count}">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Name="PickedTests" Classes="label" Text="{Binding Picked}" VerticalAlignment="Center" />
+              <Button Name="PickAllTests" Grid.Column="1" Classes="link" Content="{x:Static loc:UiText.All}" Margin="0,0,10,0" Command="{Binding PickAllCommand}" />
+              <Button Name="PickNoTests" Grid.Column="2" Classes="link" Content="{x:Static loc:UiText.None}" Command="{Binding PickNoneCommand}" />
+            </Grid>
+            <Border
+              Background="{DynamicResource Canvas}"
+              BorderBrush="{DynamicResource Line}"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="4"
+            >
+              <ScrollViewer MaxHeight="300">
+                <ItemsControl Name="RunTestList" ItemsSource="{Binding Tests}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:TestChoice">
+                      <Grid ColumnDefinitions="*,Auto,Auto" Margin="6,1">
+                        <CheckBox IsChecked="{Binding Picked}" ToolTip.Tip="{Binding Test.Description}">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted small" Text="{Binding Needs}" IsVisible="{Binding Needs.Length}" />
+                          </StackPanel>
+                        </CheckBox>
+                        <TextBlock
+                          Grid.Column="1"
+                          Classes="mono muted small"
+                          Text="{Binding LiveTook}"
+                          VerticalAlignment="Center"
+                          Margin="6,0"
+                          IsVisible="{Binding LiveTook.Length}"
+                        />
+                        <Panel Grid.Column="2" VerticalAlignment="Center" Margin="2,0,4,0">
+                          <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" IsVisible="{Binding IsLivePassed}" />
+                          <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding IsLiveFailed}" />
+                          <PathIcon Data="{StaticResource Icon.Run}" Classes="small busy" IsVisible="{Binding IsLiveRunning}" />
+                          <PathIcon Data="{StaticResource Icon.Clock}" Classes="small muted" IsVisible="{Binding IsLivePending}" />
+                        </Panel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+          </StackPanel>
+
+          <!-- Parameters -->
+          <Expander
+            Name="ParametersExpander"
+            HorizontalAlignment="Stretch"
+            IsExpanded="{Binding ParametersOpen}"
+            IsVisible="{Binding Parameters.Count}"
+          >
+            <Expander.Header>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{x:Static loc:UiText.Parameters}" VerticalAlignment="Center" />
+                <Border Classes="chip">
+                  <TextBlock Classes="small" Text="{Binding Parameters.Count}" />
+                </Border>
+              </StackPanel>
+            </Expander.Header>
+            <ItemsControl Name="RunParameters" ItemsSource="{Binding Parameters}" Margin="0,6,0,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Spacing="10" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:ParameterChoice">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="mono small" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <ComboBox
+                      HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Choices}"
+                      SelectedItem="{Binding Value}"
+                      IsVisible="{Binding HasChoices}"
+                      AutomationProperties.Name="{Binding Name}"
+                    />
+                    <TextBox
+                      Text="{Binding Value}"
+                      IsVisible="{Binding !HasChoices}"
+                      AutomationProperties.Name="{Binding Name}"
+                    />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Expander>
+
+          <Border Classes="divider" />
+
+          <!-- Target Computers & Saved Setups -->
+          <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label" Text="{x:Static loc:UiText.TargetComputersHeading}" VerticalAlignment="Center" />
+              <ComboBox
+                Grid.Column="1"
+                ItemsSource="{Binding Setups}"
+                SelectedItem="{Binding Setup}"
+                PlaceholderText="{x:Static loc:UiText.SavedSetup}"
+                MinWidth="130"
+                IsVisible="{Binding Setups.Count}"
+                ToolTip.Tip="{x:Static loc:UiText.LoadASavedComputerSetup}"
+              >
+                <ComboBox.ItemTemplate>
+                  <DataTemplate DataType="p:ServerSetup">
+                    <StackPanel>
+                      <TextBlock Text="{Binding Name}" />
+                      <TextBlock
+                        Classes="muted small"
+                        Text="{Binding ReservedBy, StringFormat={x:Static loc:UiText.ReservedFormat}}"
+                        IsVisible="{Binding ReservedBy, Converter={x:Static ObjectConverters.IsNotNull}}"
+                      />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+
+            <!-- This computer -->
+            <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding CanUseThisComputer}">
+              <PathIcon Data="{StaticResource Icon.ThisComputer}" Classes="small muted" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{x:Static loc:UiText.ThisComputer}" VerticalAlignment="Center" />
+              <ToggleSwitch
+                Name="UseThisComputer"
+                Grid.Column="2"
+                IsChecked="{Binding ThisComputer}"
+                OnContent=""
+                OffContent=""
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{x:Static loc:UiText.ThisComputer}"
+              />
+            </Grid>
+
+            <!-- Virtual machines -->
+            <ItemsControl ItemsSource="{Binding Pools}" IsVisible="{Binding Pools.Count}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:PoolCount">
+                  <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+                    <PathIcon Data="{StaticResource Icon.Windows}" Classes="small muted" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Os}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Details}" />
+                      <TextBlock Classes="muted small" Text="{Binding Max, StringFormat={x:Static loc:UiText.MaxFormat}}" />
+                    </StackPanel>
+                    <NumericUpDown
+                      Grid.Column="2"
+                      Value="{Binding Count}"
+                      Minimum="0"
+                      Maximum="{Binding Max}"
+                      Increment="1"
+                      FormatString="0"
+                      Width="104"
+                      VerticalAlignment="Center"
+                    />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Lab computers -->
+            <StackPanel Spacing="4" IsVisible="{Binding Lab.Count}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource Icon.Computer}" Classes="small muted" />
+                <TextBlock Classes="small muted" Text="{x:Static loc:UiText.LabComputers}" VerticalAlignment="Center" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Lab}" Margin="22,0,0,0">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="10" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:LabChoice">
+                    <CheckBox IsChecked="{Binding Picked}" Content="{Binding Name}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Classes="muted small" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding WhereText}" />
+              <Button
+                Grid.Column="1"
+                Classes="ghost"
+                Padding="8,4"
+                MinHeight="28"
+                Command="{Binding ToggleSavingCommand}"
+                IsVisible="{Binding Main.Info.Tester, FallbackValue=False}"
+                ToolTip.Tip="{x:Static loc:UiText.SaveTargetConfigurationAsAReusableSetup}"
+              >
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Data="{StaticResource Icon.Add}" Classes="small" />
+                  <TextBlock Classes="small" Text="{x:Static loc:UiText.Save}" />
+                </StackPanel>
+              </Button>
+              <Button
+                Grid.Column="2"
+                Classes="ghost danger"
+                Padding="6,4"
+                MinHeight="28"
+                Command="{Binding DeleteSetupCommand}"
+                IsVisible="{Binding Setup, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="{x:Static loc:UiText.DeleteSavedSetup}"
+              >
+                <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+              </Button>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Saving}">
+              <TextBox Text="{Binding SetupName}" PlaceholderText="{x:Static loc:UiText.SetupName}">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding SaveSetupCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="1" Classes="primary" Margin="6,0,0,0" Content="{x:Static loc:UiText.Save}" Command="{Binding SaveSetupCommand}" />
+            </Grid>
+
+          </StackPanel>
+        </StackPanel>
+          </ScrollViewer>
+
+          <Button Grid.Row="1" Classes="primary" Content="{x:Static loc:UiText.ReviewRun}" Margin="14,8" HorizontalAlignment="Stretch"
+                  IsVisible="{Binding Main.IsNarrow}" Command="{Binding SetMobileTabCommand}" CommandParameter="review" />
+        </Grid>
+    </Border>
+
+    <GridSplitter Grid.Column="1" Width="3" ResizeDirection="Columns" IsVisible="{Binding !Main.IsNarrow}" />
+
+    <!-- ===== RIGHT PANE: Review and monitor ===== -->
+    <Grid
+      Grid.Column="{Binding Main.IsNarrow, Converter={x:Static v:Choose.ZeroOrTwo}}"
+      Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}"
+      RowDefinitions="Auto,*"
+    >
+      <Grid.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+          <Binding Path="!Main.IsNarrow" />
+          <Binding Path="MobileLive" />
+        </MultiBinding>
+      </Grid.IsVisible>
+
+      <Border Classes="toolbar" Padding="12,6" IsVisible="{Binding Watching}">
+        <WrapPanel ItemSpacing="10">
+          <RadioButton Classes="tab" Name="ReviewNext" Tag="{StaticResource Icon.Run}" Content="{x:Static loc:UiText.NextRun}" GroupName="runPane"
+                       IsChecked="{Binding Reviewing, Mode=OneWay}" Command="{Binding SetMobileTabCommand}" CommandParameter="review" />
+          <RadioButton Classes="tab" Name="ShowMonitor" Tag="{StaticResource Icon.Broadcast}" Content="{x:Static loc:UiText.Monitor}" GroupName="runPane"
+                       IsChecked="{Binding !Reviewing, Mode=OneWay}" Command="{Binding SetMobileTabCommand}" CommandParameter="live" />
+        </WrapPanel>
+      </Border>
+
+      <Grid Grid.Row="1" RowDefinitions="*,Auto" IsVisible="{Binding Reviewing}">
+        <ScrollViewer IsEnabled="{Binding !Busy}">
+          <StackPanel Margin="16" Spacing="14">
+            <TextBlock Classes="title" Text="{x:Static loc:UiText.ReviewRun}" />
+            <Border Classes="card">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="label" Text="{x:Static loc:UiText.TestSelectionHeading}" />
+                <TextBlock Classes="heading" Text="{Binding Suite}" TextWrapping="Wrap" />
+                <TextBlock IsVisible="{Binding NoSuites}" Text="{x:Static loc:UiText.AddATestProjectOrSuiteTo}" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="12" LineSpacing="4">
+                  <TextBlock Classes="muted" Text="{Binding Version, StringFormat={x:Static loc:UiText.VersionFormat}}" IsVisible="{Binding Version, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{Binding Picked}" />
+                </WrapPanel>
+                <TextBlock Name="ReviewTargets" Text="{Binding WhereText}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding OverrideNames, StringFormat={x:Static loc:UiText.ParametersFormat}}" TextWrapping="Wrap" IsVisible="{Binding OverrideNames.Length}" />
+                <TextBlock Name="ReviewOverrides" Text="{Binding LaunchOverrides}" IsVisible="{Binding LaunchOverrides.Length}" TextWrapping="Wrap" />
+                <Expander Name="ReviewSelection" Header="{x:Static loc:UiText.SelectedTests}" HorizontalAlignment="Stretch" IsVisible="{Binding SelectedNames.Length}">
+                  <ScrollViewer MaxHeight="180">
+                    <SelectableTextBlock Name="ReviewTests" Text="{Binding SelectedNames}" TextWrapping="Wrap" />
+                  </ScrollViewer>
+                </Expander>
+              </StackPanel>
+            </Border>
+            <StackPanel Spacing="12" IsVisible="{Binding Main.Info.Tester, FallbackValue=False}">
+              <UniformGrid Columns="{Binding Main.IsWide, Converter={x:Static v:Choose.OneOrTwo}}">
+                <Border Classes="card" Margin="0,0,4,4">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="{x:Static loc:UiText.ExecutionHeading}" />
+                    <TextBlock Text="{x:Static loc:UiText.ApplicationWindows}" />
+                    <ComboBox
+                      Name="RunWindows"
+                      HorizontalAlignment="Stretch"
+                      MinHeight="28"
+                      ItemsSource="{Binding WindowsOptions}"
+                      SelectedItem="{Binding Windows}"
+                      ToolTip.Tip="{Binding Windows.Tip}"
+                    >
+                      <ComboBox.Styles>
+                        <Style Selector="ComboBoxItem" x:DataType="vm:AppWindowsOption">
+                          <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+                          <Setter Property="ToolTip.Placement" Value="Right" />
+                          <Setter Property="ToolTip.ShowDelay" Value="200" />
+                        </Style>
+                      </ComboBox.Styles>
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="vm:AppWindowsOption">
+                          <TextBlock Text="{Binding Text}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{x:Static loc:UiText.Speed}" />
+                    <ComboBox
+                      Name="RunSpeed"
+                      HorizontalAlignment="Stretch"
+                      MinHeight="28"
+                      ItemsSource="{Binding SpeedOptions}"
+                      SelectedItem="{Binding Speed}"
+                      ToolTip.Tip="{Binding Speed.Tip}"
+                    >
+                      <ComboBox.Styles>
+                        <Style Selector="ComboBoxItem" x:DataType="vm:SpeedOption">
+                          <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+                          <Setter Property="ToolTip.Placement" Value="Right" />
+                          <Setter Property="ToolTip.ShowDelay" Value="200" />
+                        </Style>
+                      </ComboBox.Styles>
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="vm:SpeedOption">
+                          <TextBlock Text="{Binding Text}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="small muted" Text="{Binding Windows.Tip}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="card" Margin="0,0,0,4">
+                  <StackPanel Spacing="8">
+                    <TextBlock Classes="label" Text="{x:Static loc:UiText.ApplicationVideoHeading}" />
+                    <TextBlock Text="{x:Static loc:UiText.Recording}" />
+                    <ComboBox
+                      Name="RunRecordings"
+                      HorizontalAlignment="Stretch"
+                      MinHeight="28"
+                      ItemsSource="{Binding RecordingOptions}"
+                      SelectedItem="{Binding Recording}"
+                      ToolTip.Tip="{Binding Recording.Tip}"
+                    >
+                      <ComboBox.Styles>
+                        <Style Selector="ComboBoxItem" x:DataType="vm:RecordingOption">
+                          <Setter Property="ToolTip.Tip" Value="{Binding Tip}" />
+                          <Setter Property="ToolTip.Placement" Value="Right" />
+                          <Setter Property="ToolTip.ShowDelay" Value="200" />
+                        </Style>
+                      </ComboBox.Styles>
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="vm:RecordingOption">
+                          <TextBlock Text="{Binding Text}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{x:Static loc:UiText.VideoQuality}" />
+                    <ComboBox ItemsSource="{Binding VideoProfiles}" DisplayMemberBinding="{Binding Converter={x:Static v:ProfileLabel.Instance}, x:DataType=x:String}" SelectedItem="{Binding VideoProfile}" HorizontalAlignment="Stretch" />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding VideoEstimate}" />
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
+              <Border Classes="card">
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="label" Text="{x:Static loc:UiText.FailureHandlingHeading}" />
+                  <Grid ColumnDefinitions="78,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="muted small" Text="{x:Static loc:UiText.Retries}" VerticalAlignment="Center" />
+                    <NumericUpDown
+                      Name="RunRetries"
+                      Grid.Row="0"
+                      Grid.Column="1"
+                      HorizontalAlignment="Left"
+                      Width="140"
+                      Minimum="0"
+                      Maximum="10"
+                      Increment="1"
+                      FormatString="0"
+                      Value="{Binding Retries}"
+                      AutomationProperties.Name="{x:Static loc:UiText.Retries}"
+                      ToolTip.Tip="{x:Static loc:UiText.HowManyTimesAFailedTestRuns}"
+                    />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="muted small" Text="{x:Static loc:UiText.Timeout}" VerticalAlignment="Center" />
+                    <NumericUpDown
+                      Name="RunTestTimeout"
+                      Grid.Row="1"
+                      Grid.Column="1"
+                      HorizontalAlignment="Left"
+                      Width="140"
+                      Minimum="0"
+                      Maximum="3600"
+                      Increment="10"
+                      FormatString="0 s"
+                      Value="{Binding TestTimeoutSeconds}"
+                      AutomationProperties.Name="{x:Static loc:UiText.TestTimeoutInSeconds}"
+                      ToolTip.Tip="{x:Static loc:UiText.HowLongATestMayTake}"
+                    />
+                    <CheckBox
+                      Name="RunFailFast"
+                      Grid.Row="2"
+                      Grid.Column="1"
+                      Content="{x:Static loc:UiText.StopAtTheFirstFailure}"
+                      IsChecked="{Binding FailFast}"
+                />
+                  </Grid>
+                  <TextBlock Classes="small muted" Text="{x:Static loc:UiText.LeaveRetriesOrTimeoutBlankOrAt}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+          <!-- Sticky Start Run footer pinned at the bottom of the review pane -->
+          <Border
+            Grid.Row="1"
+            Background="{DynamicResource Panel}"
+            BorderBrush="{DynamicResource Line}"
+            BorderThickness="0,1,0,0"
+            Padding="14,10"
+            IsVisible="{Binding Main.Connected}"
+          >
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                <PathIcon
+                  Data="{StaticResource Icon.Info}"
+                  Classes="small muted"
+                  VerticalAlignment="Top"
+                  Margin="0,2,0,0"
+                  IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNull}}"
+                />
+                <PathIcon
+                  Data="{StaticResource Icon.Warning}"
+                  Classes="small fail"
+                  VerticalAlignment="Top"
+                  Margin="0,2,0,0"
+                  IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                />
+                <TextBlock
+                  Name="RunPlan"
+                  Grid.Column="1"
+                  Classes="small muted"
+                  TextWrapping="Wrap"
+                  VerticalAlignment="Center"
+                  Text="{Binding PlanText}"
+                  IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNull}}"
+                />
+                <TextBlock
+                  Name="RunProblem"
+                  Grid.Column="1"
+                  Classes="error small"
+                  TextWrapping="Wrap"
+                  VerticalAlignment="Center"
+                  Text="{Binding Problem}"
+                  IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                />
+              </Grid>
+              <Button Classes="link" Content="{x:Static loc:UiText.CheckAgain}" Command="{Binding RetryPlanCommand}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Button
+                Name="StartRun"
+                IsVisible="{Binding Main.Info.Tester, FallbackValue=False}"
+                Classes="primary"
+                HorizontalAlignment="Stretch"
+                Command="{Binding StartCommand}"
+              >
+                <Button.IsEnabled>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="CanStart" />
+                    <Binding Path="!Busy" />
+                  </MultiBinding>
+                </Button.IsEnabled>
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                  <PathIcon Data="{StaticResource Icon.Run}" Classes="small" />
+                  <TextBlock Text="{x:Static loc:UiText.StartRun}" IsVisible="{Binding !Busy}" />
+                  <TextBlock Text="{x:Static loc:UiText.StartingPrompt}" IsVisible="{Binding Busy}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+      </Grid>
+      <Grid Grid.Row="1" RowDefinitions="Auto,*" IsVisible="{Binding !Reviewing}">
+        <StackPanel Margin="16,10,16,6" Spacing="8">
+          <WrapPanel ItemSpacing="12" LineSpacing="6">
+            <TextBlock Name="LiveHeading" Classes="heading" Text="{Binding LiveHeading}" VerticalAlignment="Center" />
+            <ComboBox
+              MaxWidth="260"
+              ItemsSource="{Binding Active}"
+              SelectedItem="{Binding Watched}"
+              MinWidth="200"
+              PlaceholderText="{x:Static loc:UiText.ActiveRuns}"
+              IsVisible="{Binding Active.Count}"
+            >
+              <ComboBox.ItemTemplate>
+                <DataTemplate DataType="vm:RunRow">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Run.Name}" />
+                    <TextBlock Classes="muted small" Text="{Binding Where}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </WrapPanel>
+          <StackPanel IsVisible="{Binding !Ended}" Spacing="6">
+            <TextBlock Classes="heading" Text="{Binding Watched.Run.Name, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
+            <WrapPanel ItemSpacing="12" LineSpacing="4">
+              <TextBlock Name="RunProgress" Text="{Binding Progress}" />
+              <TextBlock Name="MonitorElapsed" Classes="mono muted" Text="{Binding Elapsed}" />
+              <TextBlock Classes="muted" Text="{Binding Watched.Where, FallbackValue=''}" TextWrapping="Wrap" />
+            </WrapPanel>
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Completion}" Height="4" IsVisible="{Binding !IsPreparing}" />
+            <TextBlock Name="ActiveStep" Text="{Binding Now}" IsVisible="{Binding Now.Length}" MaxLines="2"
+                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Now}" />
+          <!-- Live Preparing / Queued stage banner -->
+          <Border Classes="card" Padding="12" IsVisible="{Binding IsPreparing}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <ProgressBar IsIndeterminate="True" Width="100" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding PreparingStatus}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+          </Border>
+              <WrapPanel LineSpacing="4" ItemSpacing="8" VerticalAlignment="Top">
+                <ComboBox
+                  Name="WatchedSpeed"
+                  MinHeight="28"
+                  ItemsSource="{Binding SpeedOptions}"
+                  SelectedItem="{Binding WatchedSpeed}"
+                  ToolTip.Tip="{x:Static loc:UiText.AdjustLiveSpeedFromTheNextAction}"
+                >
+                  <ComboBox.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="!Watched.Run.Finished" FallbackValue="False" />
+                      <Binding Path="Main.Info.Tester" FallbackValue="False" />
+                    </MultiBinding>
+                  </ComboBox.IsVisible>
+                </ComboBox>
+                <Button Name="OpenHistory" Command="{Binding OpenResultsCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource Icon.Results}" Classes="small" />
+                    <TextBlock Text="{x:Static loc:UiText.History}" />
+                  </StackPanel>
+                </Button>
+                <Button Name="StopRun" Classes="danger" Command="{Binding CancelCommand}" IsVisible="{Binding Main.Info.Tester, FallbackValue=False}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Data="{StaticResource Icon.Stop}" Classes="small fail" />
+                    <TextBlock Text="{x:Static loc:UiText.Stop}" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+          </StackPanel>
+          <WrapPanel ItemSpacing="6" LineSpacing="4">
+              <RadioButton Classes="tab" GroupName="monitorSection" Content="{x:Static loc:UiText.Overview}" Name="MonitorOverview"
+                           Command="{Binding ShowMonitorPanelCommand}" CommandParameter="overview"
+                           IsChecked="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=overview, Mode=OneWay}" />
+              <RadioButton Classes="tab" GroupName="monitorSection" Content="{x:Static loc:UiText.StepsAmpReplay}" Name="MonitorSteps"
+                           Command="{Binding ShowMonitorPanelCommand}" CommandParameter="steps"
+                           IsChecked="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=steps, Mode=OneWay}" />
+              <RadioButton Classes="tab" GroupName="monitorSection" Content="{x:Static loc:UiText.Output}" Name="MonitorOutput"
+                           Command="{Binding ShowMonitorPanelCommand}" CommandParameter="output"
+                           IsChecked="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=output, Mode=OneWay}" />
+              <RadioButton Classes="tab" GroupName="monitorSection" Content="{x:Static loc:UiText.RemoteDesktops}" Name="MonitorDesktops" IsVisible="{Binding !Ended}"
+                           Command="{Binding ShowMonitorPanelCommand}" CommandParameter="desktops"
+                           IsChecked="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=desktops, Mode=OneWay}" />
+          </WrapPanel>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" Name="MonitorBody">
+          <StackPanel Margin="16,6,16,16" Spacing="12">
+            <StackPanel Spacing="12" IsVisible="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=overview}">
+          <!-- Completed summary banner (stays at top while keeping steps/replay open below!) -->
+          <Border Name="RunEnded" Classes="card" Padding="14" IsVisible="{Binding Ended}">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="8">
+              <Border
+                Width="140"
+                Height="88"
+                Margin="0,0,14,0"
+                Background="Black"
+                CornerRadius="6"
+                ClipToBounds="True"
+                IsVisible="{Binding Preview, Converter={x:Static ObjectConverters.IsNotNull}}"
+              >
+                <Image Source="{Binding Preview}" Stretch="Uniform" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Classes="heading" Text="{Binding Watched.Run.Name, FallbackValue=''}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" IsVisible="{Binding EndedPassed}" />
+                  <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding !EndedPassed}" />
+                  <TextBlock Name="RunSummary" Text="{Binding Summary}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Name="RunSummaryDetail" Classes="muted small" Text="{Binding SummaryDetail}" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button Name="OpenEnded" Grid.Row="{Binding Main.IsNarrow, Converter={x:Static v:Choose.DetailRow}}"
+                  Grid.Column="{Binding Main.IsNarrow, Converter={x:Static v:Choose.ZeroOrTwo}}"
+                  Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}" VerticalAlignment="Center" Command="{Binding OpenResultsCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Results}" Classes="small" />
+                  <TextBlock Text="{x:Static loc:UiText.OpenInHistory}" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Border>
+            <StackPanel IsVisible="{Binding ShowApplicationVideo}">
+              <Border Classes="card" Padding="12" IsVisible="{Binding !Ended}">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="label" Text="{x:Static loc:UiText.LiveApplicationHeading}" />
+                  <TextBlock TextWrapping="Wrap" Text="{Binding OriginalQuality}" Classes="muted small" />
+                  <StackPanel IsVisible="{Binding CanWatchVideo}">
+                    <WrapPanel IsVisible="{Binding !WatchingVideo}">
+                      <TextBlock IsVisible="{Binding CanReduceVideo}" Classes="muted small" Text="{x:Static loc:UiText.MyPreview}" VerticalAlignment="Center" />
+                      <ComboBox IsVisible="{Binding CanReduceVideo}" ItemsSource="{Binding PreviewProfiles}" SelectedIndex="{Binding PreviewIndex}" Margin="6,0" MinWidth="112" />
+                      <Button Name="FindLiveApps" Classes="ghost" Command="{Binding FindVideoAppsCommand}" Content="{x:Static loc:UiText.FindRunningApps}" />
+                      <ComboBox ItemsSource="{Binding VideoApps}" SelectedItem="{Binding VideoApp}" IsVisible="{Binding VideoApps.Count}" MinWidth="180" MaxWidth="360" Margin="6,0" />
+                      <Button Name="WatchLiveApp" Command="{Binding WatchVideoCommand}" Content="{x:Static loc:UiText.WatchApp}" IsVisible="{Binding VideoApp, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding StopRunVideoCommand}" Content="{x:Static loc:UiText.StopWatching}" IsVisible="{Binding WatchingVideo}" />
+                  <TextBlock Name="LiveAppStatus" Text="{Binding VideoStatus}" TextWrapping="Wrap" IsVisible="{Binding VideoStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <v:VideoView Picture="{Binding LivePicture}" MaxHeight="540" IsVisible="{Binding WatchingVideo}" />
+                  <Expander Header="{x:Static loc:UiText.ChangeQualityForTheWholeRun}" HorizontalAlignment="Stretch" IsVisible="{Binding CanChangeVideoQuality}">
+                  <StackPanel Spacing="4" IsVisible="{Binding CanChangeVideoQuality}">
+                    <TextBlock TextWrapping="Wrap" Text="{x:Static loc:UiText.ChangesAffectAllAppsViewersAndRecordings}" Classes="muted small" />
+                    <WrapPanel>
+                      <ComboBox PlaceholderText="{x:Static loc:UiText.ChooseQuality}" ItemsSource="{Binding VideoProfiles}" DisplayMemberBinding="{Binding Converter={x:Static v:ProfileLabel.Instance}, x:DataType=x:String}" SelectedItem="{Binding RunVideoProfile}" MinWidth="140" />
+                      <Button Classes="ghost" Command="{Binding ChangeVideoQualityCommand}" Content="{x:Static loc:UiText.ApplyToRun}" Margin="6,0" />
+                    </WrapPanel>
+                  </StackPanel>
+                  </Expander>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+              <Border Classes="card" Padding="12">
+                <StackPanel Spacing="6">
+                  <TextBlock Classes="label" Text="{x:Static loc:UiText.TestsHeading}" />
+                  <TextBlock Classes="muted small" Text="{x:Static loc:UiText.WaitingToStartPrompt}" IsVisible="{Binding !WatchedTests.Count}" />
+                  <ItemsControl Name="WatchedTests" ItemsSource="{Binding WatchedTests}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="vm:RunTestRow">
+                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,3">
+                          <Panel Margin="0,0,8,0" VerticalAlignment="Top">
+                            <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" IsVisible="{Binding Passed}" />
+                            <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding Failed}" />
+                            <PathIcon Data="{StaticResource Icon.Run}" Classes="small busy" IsVisible="{Binding Running}" />
+                            <PathIcon Data="{StaticResource Icon.Clock}" Classes="small muted" IsVisible="{Binding Waiting}" />
+                            <PathIcon Data="{StaticResource Icon.Skip}" Classes="small muted" IsVisible="{Binding Skipped}" />
+                          </Panel>
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted small" Text="{Binding Actors}" IsVisible="{Binding Actors.Length}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Classes="muted small mono" Text="{Binding Took}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel IsVisible="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=steps}">
+              <TextBlock Classes="muted" Text="{x:Static loc:UiText.NoStepsReportedYet}" IsVisible="{Binding !Steps.Count}" />
+            <!-- Video-First Interactive Timeline & Moment Inspector (flat, hairline-divided) -->
+            <StackPanel Spacing="12" IsVisible="{Binding Steps.Count}">
+              <Border Classes="divider" />
+
+              <!-- Stage header: Screen / App / Controls switcher + Play / Follow live -->
+              <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
+                <WrapPanel Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}" ItemSpacing="8" VerticalAlignment="Center">
+                  <RadioButton
+                    Name="ShowScreen"
+                    Classes="tab"
+                    GroupName="moment"
+                    Content="{x:Static loc:UiText.Recording}"
+                    Command="{Binding ShowViewCommand}"
+                    CommandParameter="screen"
+                    IsChecked="{Binding View, Converter={x:Static v:Is.Equal}, ConverterParameter=screen, Mode=OneWay}"
+                  />
+                  <RadioButton
+                    Name="ShowPicture"
+                    Classes="tab"
+                    GroupName="moment"
+                    Content="{x:Static loc:UiText.AppSnapshot}"
+                    Command="{Binding ShowViewCommand}"
+                    CommandParameter="picture"
+                    IsChecked="{Binding View, Converter={x:Static v:Is.Equal}, ConverterParameter=picture, Mode=OneWay}"
+                  />
+                  <RadioButton
+                    Name="ShowControls"
+                    Classes="tab"
+                    GroupName="moment"
+                    Content="{x:Static loc:UiText.Controls}"
+                    Command="{Binding ShowViewCommand}"
+                    CommandParameter="controls"
+                    IsChecked="{Binding View, Converter={x:Static v:Is.Equal}, ConverterParameter=controls, Mode=OneWay}"
+                  />
+                  <ComboBox
+                    ItemsSource="{Binding Recordings}"
+                    SelectedItem="{Binding Recorded}"
+                    MinWidth="150"
+                    MinHeight="26"
+                    IsVisible="{Binding ChooseComputer}"
+                    ToolTip.Tip="{x:Static loc:UiText.ChooseRecording}"
+                  />
+                </WrapPanel>
+                <WrapPanel Grid.Row="{Binding Main.IsNarrow, Converter={x:Static v:Choose.DetailRow}}"
+                           Grid.Column="{Binding Main.IsNarrow, Converter={x:Static v:Choose.ZeroOrTwo}}"
+                           Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}"
+                           ItemSpacing="6" LineSpacing="4" VerticalAlignment="Center">
+                  <ComboBox
+                    ItemsSource="{Binding PlaybackSpeeds}"
+                    SelectedItem="{Binding PlaybackSpeed}"
+                    MinWidth="68"
+                    MinHeight="28"
+                    Padding="8,3"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="{x:Static loc:UiText.PlaybackSpeed}"
+                  />
+                  <Button Name="PlayTimeline" Classes="primary" Command="{Binding PlayCommand}" MinHeight="28" Padding="10,2">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource Icon.Run}" Classes="small" IsVisible="{Binding !Playing}" />
+                      <PathIcon Data="{StaticResource Icon.Stop}" Classes="small" IsVisible="{Binding Playing}" />
+                      <TextBlock Classes="small" Text="{x:Static loc:UiText.Play}" IsVisible="{Binding !Playing}" />
+                      <TextBlock Classes="small" Text="{x:Static loc:UiText.Pause}" IsVisible="{Binding Playing}" />
+                    </StackPanel>
+                  </Button>
+                  <ToggleButton
+                    Classes="ghost"
+                    IsChecked="{Binding Following}"
+                    MinHeight="28"
+                    Padding="10,2"
+                    IsVisible="{Binding !Watched.Run.Finished, FallbackValue=False}"
+                  >
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Data="{StaticResource Icon.Broadcast}" Classes="small" />
+                      <TextBlock Classes="small" Text="{x:Static loc:UiText.FollowLatestStep}" />
+                    </StackPanel>
+                  </ToggleButton>
+                </WrapPanel>
+              </Grid>
+
+              <!-- Video / Snapshot / Controls Stage ON TOP -->
+              <Panel IsVisible="{Binding Moment, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Border
+                  CornerRadius="6"
+                  ClipToBounds="True"
+                  Background="Black"
+                  IsVisible="{Binding View, Converter={x:Static v:Is.Equal}, ConverterParameter=screen}"
+                >
+                  <v:ReplayView Name="MomentVideo" Replay="{Binding RecordedScreen}" Height="360" />
+                </Border>
+                <Panel IsVisible="{Binding View, Converter={x:Static v:Is.Equal}, ConverterParameter=picture}">
+                  <Border
+                    Background="Black"
+                    CornerRadius="6"
+                    ClipToBounds="True"
+                    IsVisible="{Binding MomentPicture, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  >
+                    <Image Source="{Binding MomentPicture}" Stretch="Uniform" MaxHeight="360" />
+                  </Border>
+                  <TextBlock
+                    Classes="muted"
+                    Text="{x:Static loc:UiText.NoScreenshotCapturedForThisStep}"
+                    IsVisible="{Binding MomentPicture, Converter={x:Static ObjectConverters.IsNull}}"
+                  />
+                </Panel>
+                <StackPanel Spacing="8" IsVisible="{Binding View, Converter={x:Static v:Is.Equal}, ConverterParameter=controls}">
+                  <ComboBox ItemsSource="{Binding Trees}" SelectedItem="{Binding Tree}" MinWidth="160" IsVisible="{Binding ChooseApp}" />
+                  <TextBlock Classes="muted" Text="{Binding ControlsNote}" IsVisible="{Binding ControlsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <Border Classes="inset" Padding="4" IsVisible="{Binding Controls.Count}">
+                    <TreeView Name="MomentTree" ItemsSource="{Binding Controls}" SelectedItem="{Binding Control}" MaxHeight="320">
+                      <TreeView.ItemTemplate>
+                        <TreeDataTemplate DataType="vm:ControlRow" ItemsSource="{Binding Children}">
+                          <TextBlock Text="{Binding Label}" FontFamily="{StaticResource Mono}" FontSize="12" Classes.muted="{Binding Hidden}" />
+                        </TreeDataTemplate>
+                      </TreeView.ItemTemplate>
+                    </TreeView>
+                  </Border>
+                  <ItemsControl ItemsSource="{Binding ControlProperties}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="vm:PropertyRow">
+                        <Grid ColumnDefinitions="130,*" Margin="0,2">
+                          <TextBlock Classes="muted small" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                          <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Text="{Binding Value}" TextWrapping="Wrap" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Panel>
+
+              <!-- Interactive Timeline Scrubber directly underneath Video -->
+              <v:TimelineScrubber
+                Minimum="0"
+                Maximum="{Binding LastIndex}"
+                Value="{Binding MomentIndex}"
+                Marks="{Binding ScrubberMarks}"
+              />
+
+              <!-- Clickable test start pills -->
+              <ItemsControl ItemsSource="{Binding Markers}" IsVisible="{Binding Markers.Count}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:TimelineMarker">
+                    <Button
+                      Classes="ghost"
+                      Padding="8,3"
+                      MinHeight="24"
+                      IsEnabled="{Binding CanJump}"
+                      Command="{Binding $parent[UserControl].((vm:RunViewModel)DataContext).JumpToMarkerCommand}"
+                      CommandParameter="{Binding}"
+                      ToolTip.Tip="{x:Static loc:UiText.JumpToTestStart}"
+                    >
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass" IsVisible="{Binding Passed}" />
+                        <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding Failed}" />
+                        <PathIcon Data="{StaticResource Icon.Run}" Classes="small busy" IsVisible="{Binding Running}" />
+                        <PathIcon Data="{StaticResource Icon.Clock}" Classes="small muted" IsVisible="{Binding Pending}" />
+                        <TextBlock Classes="mono small muted" Text="{Binding Elapsed}" VerticalAlignment="Center" />
+                        <TextBlock Classes="small" Text="{Binding Test}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- Steps list | Selected step details -->
+              <Grid ColumnDefinitions="260,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                <ScrollViewer Grid.Column="0" Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}" MaxHeight="340" Padding="0,0,8,0">
+                  <ItemsControl ItemsSource="{Binding Steps}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="vm:LiveStep">
+                        <Button
+                          Classes="ghost step"
+                          Classes.shown="{Binding Shown}"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch"
+                          Padding="8,6"
+                          Command="{Binding $parent[UserControl].((vm:RunViewModel)DataContext).ShowStepCommand}"
+                          CommandParameter="{Binding}"
+                        >
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Panel Margin="0,0,8,0" VerticalAlignment="Top">
+                              <PathIcon Data="{StaticResource Icon.Run}" Classes="small busy" IsVisible="{Binding Current}" />
+                              <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" IsVisible="{Binding Failed}" />
+                              <PathIcon Data="{StaticResource Icon.Pass}" Classes="small pass">
+                                <PathIcon.IsVisible>
+                                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="!Current" />
+                                    <Binding Path="!Failed" />
+                                  </MultiBinding>
+                                </PathIcon.IsVisible>
+                              </PathIcon>
+                            </Panel>
+                            <StackPanel Grid.Column="1">
+                              <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                              <TextBlock Classes="muted small" Text="{Binding Test}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="6,0,0,0">
+                              <TextBlock Classes="mono muted" Text="{Binding At}" HorizontalAlignment="Right" />
+                              <TextBlock Classes="muted small" Text="{Binding Took}" HorizontalAlignment="Right" />
+                            </StackPanel>
+                          </Grid>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+
+                <GridSplitter Grid.Column="1" Width="4" ResizeDirection="Columns" Margin="4,0" IsVisible="{Binding !Main.IsNarrow}" />
+
+                <StackPanel Grid.Row="{Binding Main.IsNarrow, Converter={x:Static v:Choose.DetailRow}}"
+                  Grid.Column="{Binding Main.IsNarrow, Converter={x:Static v:Choose.ZeroOrTwo}}"
+                  Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}" Spacing="6" Margin="8,0,0,0" IsVisible="{Binding Moment, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <TextBlock Classes="heading" TextWrapping="Wrap" Text="{Binding Moment.Title, FallbackValue=''}" />
+                  <TextBlock Classes="muted small" Text="{Binding Moment.Test, FallbackValue=''}" />
+                  <ItemsControl ItemsSource="{Binding Moment.Lines, FallbackValue={x:Null}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="vm:StepLine">
+                        <Grid ColumnDefinitions="64,*,Auto" Margin="0,2">
+                          <TextBlock Classes="mono muted" Text="{Binding At}" />
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Classes.muted="{Binding IsEvent}" Text="{Binding Text}" TextWrapping="Wrap" />
+                            <TextBlock Classes="error small" Text="{Binding Error}" IsVisible="{Binding Failed}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Classes="muted small" Text="{Binding Took}" Margin="8,0,0,0" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+
+            </StackPanel>
+              <Border IsVisible="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=output}" Classes="card" Padding="12">
+                <StackPanel Spacing="6">
+                  <TextBlock Name="MonitorLog" Classes="label" Text="{x:Static loc:UiText.OutputLogHeading}" />
+                  <TextBlock Classes="muted" Text="{x:Static loc:UiText.NoOutputReceivedYet}" IsVisible="{Binding !Log.Length}" />
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto">
+                    <v:CodeView Classes="mono" Code="{Binding Log}" Language="log" />
+                  </ScrollViewer>
+                </StackPanel>
+              </Border>
+            <StackPanel Spacing="8" IsVisible="{Binding MonitorPanel, Converter={x:Static v:Is.Equal}, ConverterParameter=desktops}">
+              <TextBlock TextWrapping="Wrap" Text="{x:Static loc:UiText.ThisShowsTheWholeDesktopOfEach}" />
+            <CheckBox Content="{x:Static loc:UiText.ShowRemoteDesktops}" IsChecked="{Binding ShowDesktops}"
+                      ToolTip.Tip="{x:Static loc:UiText.ShowsTheEntireDesktopOfEachComputer}" />
+            <StackPanel Spacing="8" IsVisible="{Binding Screens.Count}">
+              <TextBlock Classes="label" Text="{x:Static loc:UiText.LiveDesktopsHeading}" />
+              <ItemsControl ItemsSource="{Binding Screens}" IsVisible="{Binding Focused, Converter={x:Static ObjectConverters.IsNull}}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="{Binding Main.Columns, Converter={x:Static v:AtMost.Two}}" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:ScreenViewModel">
+                    <Button
+                      Classes="ghost"
+                      Padding="0"
+                      Margin="0,0,12,12"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch"
+                      ToolTip.Tip="{x:Static loc:UiText.ExpandScreen}"
+                      Command="{Binding $parent[UserControl].((vm:RunViewModel)DataContext).FocusCommand}"
+                      CommandParameter="{Binding}"
+                    >
+                      <ContentControl Content="{Binding}" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Spacing="8" IsVisible="{Binding Focused, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Classes="ghost" HorizontalAlignment="Left" Command="{Binding FocusCommand}" CommandParameter="{Binding Focused}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource Icon.ChevronLeft}" Classes="small" />
+                    <TextBlock Text="{x:Static loc:UiText.AllScreens}" />
+                  </StackPanel>
+                </Button>
+                <ContentControl Content="{Binding Focused}" />
+              </StackPanel>
+            </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

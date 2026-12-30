@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/apps/Studio/Desktop/Congestion/Agash/*.cs" />
+    <Compile Include="../../src/driver/Machine/DesktopResolution.cs" />
+    <Compile Include="../../src/apps/Studio/Desktop/Congestion/DesktopRate.cs" />
+  </ItemGroup>
+</Project>

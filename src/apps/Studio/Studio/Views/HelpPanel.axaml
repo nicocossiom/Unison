@@ -1,0 +1,106 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  x:Class="Unison.Studio.Views.HelpPanel"
+  x:DataType="vm:MainViewModel"
+>
+  <UserControl.Styles>
+    <Style Selector="StackPanel.term">
+      <Setter Property="Spacing" Value="2" />
+      <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style Selector="StackPanel.term > TextBlock:nth-child(1)">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.term > TextBlock:nth-child(2)">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+  <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" MaxWidth="440">
+    <Grid RowDefinitions="Auto,*">
+      <Grid ColumnDefinitions="*,Auto" Margin="20,14,12,8">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <PathIcon Data="{StaticResource Icon.Help}" Classes="muted" />
+          <TextBlock Classes="title" Text="{x:Static loc:UiText.Help}" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost icon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="{x:Static loc:UiText.Close}">
+          <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+        </Button>
+      </Grid>
+      <ScrollViewer Grid.Row="1">
+        <StackPanel Margin="20,4,20,24" Spacing="18">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="{x:Static loc:UiText.HowItFitsTogetherHeading}" />
+            <TextBlock
+              TextWrapping="Wrap"
+              Text="{x:Static loc:UiText.AServerKeepsTestSuitesComputersAnd}"
+            />
+            <TextBlock
+              TextWrapping="Wrap"
+              Classes="muted"
+              Text="{x:Static loc:UiText.TheStudioAlwaysShowsOneServerOn}"
+            />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Classes="label" Text="{x:Static loc:UiText.TheWordsHeading}" Margin="0,0,0,10" />
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.Server}" />
+              <TextBlock Text="{x:Static loc:UiText.RunsTestsAndHoldsComputersSuitesAnd}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.TestSuite}" />
+              <TextBlock Text="{x:Static loc:UiText.ATestProjectTheServerKeepsIts}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.Test}" />
+              <TextBlock Text="{x:Static loc:UiText.OneScenarioWithADescriptionAndThe}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="Actor" />
+              <TextBlock Text="{x:Static loc:UiText.ARoleInATestSuchAs}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.Computer}" />
+              <TextBlock Text="{x:Static loc:UiText.WhereTheAppUnderTestRunsThis}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.VirtualMachine}" />
+              <TextBlock Text="{x:Static loc:UiText.AFreshWindows11StartedForA}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.Setup}" />
+              <TextBlock Text="{x:Static loc:UiText.ASavedChoiceOfWhereTestsRun}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.RunNoun}" />
+              <TextBlock Text="{x:Static loc:UiText.OneGoOfASuiteSTests}" />
+            </StackPanel>
+            <StackPanel Classes="term">
+              <TextBlock Text="{x:Static loc:UiText.Result}" />
+              <TextBlock Text="{x:Static loc:UiText.WhatHappenedInARunEachTest}" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="8">
+            <TextBlock Classes="label" Text="{x:Static loc:UiText.KeysHeading}" />
+            <TextBlock TextWrapping="Wrap" Text="{x:Static loc:UiText.OpenTheCommandPaletteToGoAnywhere}" />
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{x:Static loc:UiText.CommandPalette}" />
+              <Border Grid.Column="1" Classes="chip">
+                <TextBlock Classes="small" Text="{Binding Settings.ShortcutRows[0].Gesture}" />
+              </Border>
+            </Grid>
+            <Button
+              Classes="link"
+              Content="{x:Static loc:UiText.AllShortcutsAndChangingThem}"
+              Command="{Binding OpenSettingsCommand}"
+              CommandParameter="shortcuts"
+            />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

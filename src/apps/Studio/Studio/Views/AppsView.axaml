@@ -1,0 +1,296 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.AppsView"
+  x:DataType="vm:AppsViewModel"
+>
+  <UserControl.Styles>
+    <Style Selector="TreeViewItem" x:DataType="vm:ControlRow">
+      <Setter Property="IsExpanded" Value="{Binding Open, Mode=TwoWay}" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid Classes="page" Classes.narrow="{Binding Main.IsNarrow}" RowDefinitions="Auto,Auto,Auto,*">
+    <StackPanel Classes="header">
+      <TextBlock Classes="title" Text="Inspector" />
+      <TextBlock Classes="muted" TextWrapping="Wrap"
+                 Text="{x:Static loc:UiText.InspectAnAppSControlsRecordA}" />
+    </StackPanel>
+
+    <!-- Which app. -->
+    <Grid Grid.Row="1" IsEnabled="{Binding !Recording}" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto"
+          ColumnSpacing="8" RowSpacing="6" Margin="0,16,0,0">
+      <ComboBox Name="AppComputer" Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrThree}}" HorizontalAlignment="Stretch" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" MinWidth="200"
+                PlaceholderText="{x:Static loc:UiText.Computer}" ToolTip.Tip="{x:Static loc:UiText.TheServerSOwnComputerAndThose}" />
+      <ComboBox Name="AppChoice" Grid.Column="{Binding Main.IsNarrow, Converter={x:Static v:Choose.AppColumn}}"
+                Grid.Row="{Binding Main.IsNarrow, Converter={x:Static v:Choose.DetailRow}}" Grid.ColumnSpan="{Binding Main.IsNarrow, Converter={x:Static v:Choose.OneOrTwo}}" HorizontalAlignment="Stretch" ItemsSource="{Binding Apps}" SelectedItem="{Binding App}" MinWidth="220" PlaceholderText="{x:Static loc:UiText.App}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate DataType="vm:AppChoice">
+            <StackPanel>
+              <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted small" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Name="ReloadApps" Grid.Column="2" Grid.Row="{Binding Main.IsNarrow, Converter={x:Static v:Choose.DetailRow}}" Classes="icon" Command="{Binding ReloadAppsCommand}" ToolTip.Tip="{x:Static loc:UiText.ListItsAppsAgain}" VerticalAlignment="Center">
+        <PathIcon Data="{StaticResource Icon.Refresh}" Classes="small" />
+      </Button>
+      <TextBlock Name="AppsNote" Grid.Row="2" Grid.ColumnSpan="3" TextWrapping="Wrap" Classes="muted" VerticalAlignment="Center" Text="{Binding AppsNote}" />
+    </Grid>
+
+    <WrapPanel Grid.Row="2" Margin="0,16,0,16">
+      <RadioButton Name="AppsInspect" Classes="tab" GroupName="apps" Tag="{StaticResource Icon.Eye}" Content="{x:Static loc:UiText.Inspect}" Command="{Binding ShowSectionCommand}" CommandParameter="inspect"
+                   IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=inspect, Mode=OneWay}" />
+      <RadioButton Name="AppsRecord" Classes="tab" GroupName="apps" Tag="{StaticResource Icon.Record}" Content="{x:Static loc:UiText.Record}" Command="{Binding ShowSectionCommand}" CommandParameter="record"
+                   IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=record, Mode=OneWay}" />
+      <RadioButton Name="AppsDiagnose" Classes="tab" GroupName="apps" Tag="{StaticResource Icon.Chart}" Content="{x:Static loc:UiText.Diagnose}" Command="{Binding ShowSectionCommand}" CommandParameter="diagnose"
+                   IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=diagnose, Mode=OneWay}" />
+    </WrapPanel>
+
+    <Panel Grid.Row="3">
+      <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding App, Converter={x:Static ObjectConverters.IsNull}}">
+        <TextBlock Classes="empty" Text="{x:Static loc:UiText.ChooseAComputerAndOneOfIts}" />
+      </Border>
+
+      <!-- ===== Inspect ===== -->
+      <UniformGrid Columns="{Binding Main.Columns, Converter={x:Static v:AtMost.Two}}">
+        <UniformGrid.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="Section" Converter="{x:Static v:Is.Equal}" ConverterParameter="inspect" />
+            <Binding Path="App" Converter="{x:Static ObjectConverters.IsNotNull}" />
+          </MultiBinding>
+        </UniformGrid.IsVisible>
+        <Border Classes="card" Padding="8" Margin="0,0,12,12">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,4,8,8">
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.Controls}" VerticalAlignment="Center" />
+              <Button Classes="icon" Command="{Binding ReloadTreeCommand}" ToolTip.Tip="{x:Static loc:UiText.ReadThemAgain}">
+                <PathIcon Data="{StaticResource Icon.Refresh}" Classes="small" />
+              </Button>
+            </StackPanel>
+            <TreeView Name="ControlTree" ItemsSource="{Binding Tree}" SelectedItem="{Binding Chosen}">
+              <TreeView.ItemTemplate>
+                <TreeDataTemplate DataType="vm:ControlRow" ItemsSource="{Binding Children}">
+                  <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource Mono}" FontSize="12" Classes.muted="{Binding Hidden}" />
+                </TreeDataTemplate>
+              </TreeView.ItemTemplate>
+            </TreeView>
+          </DockPanel>
+        </Border>
+        <ScrollViewer Margin="0,0,0,12">
+          <StackPanel Spacing="12">
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="heading" Text="Control" VerticalAlignment="Center" />
+                  <Button Name="PickControl" Grid.Column="1" Classes="primary" Command="{Binding PickCommand}" IsVisible="{Binding CanAct}"
+                          IsEnabled="{Binding !Picking}" ToolTip.Tip="{x:Static loc:UiText.ClickAControlInTheAppTo}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource Icon.Search}" Classes="small" />
+                      <TextBlock Text="{x:Static loc:UiText.PickInTheApp}" IsVisible="{Binding !Picking}" />
+                      <TextBlock Text="{x:Static loc:UiText.ClickInTheAppPrompt}" IsVisible="{Binding Picking}" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <TextBlock Classes="muted" TextWrapping="Wrap" IsVisible="{Binding Described, Converter={x:Static ObjectConverters.IsNull}}"
+                           Text="{x:Static loc:UiText.ChooseAControlInTheTreeOr}" />
+                <Image Source="{Binding Picture}" Stretch="Uniform" MaxHeight="220" HorizontalAlignment="Left" IsVisible="{Binding Picture, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Spacing="4" IsVisible="{Binding Targets.Count}">
+                  <TextBlock Classes="muted small" Text="{x:Static loc:UiText.TargetsBestFirst}" />
+                  <StackPanel IsVisible="{Binding CanAct}" Spacing="4">
+                    <TextBlock Text="{x:Static loc:UiText.ExpectedText}" />
+                    <TextBox Name="ExpectedText" Text="{Binding ExpectedText}" />
+                    <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{x:Static loc:UiText.PauseRecordingBeforeAddingACheckChoose}" />
+                  </StackPanel>
+                  <ItemsControl IsEnabled="{Binding !Recording}" Name="ControlTargets" ItemsSource="{Binding Targets}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="vm:TargetRow">
+                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,2">
+                          <StackPanel VerticalAlignment="Center">
+                            <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding Target}" TextWrapping="Wrap" />
+                            <TextBlock Classes="small" Classes.muted="{Binding !IsStable}" Text="{Binding Mark}" />
+                          </StackPanel>
+                          <Button Grid.Column="2" Content="{x:Static loc:UiText.AddCheck}" Click="AddCheck" IsEnabled="{Binding Choice.Unique}"
+                                  IsVisible="{Binding $parent[UserControl].((vm:AppsViewModel)DataContext).CanAct}" />
+                          <Button Grid.Column="1" Classes="icon" Click="CopyTarget" ToolTip.Tip="{x:Static loc:UiText.CopyTheTarget}" VerticalAlignment="Center">
+                            <PathIcon Data="{StaticResource Icon.Copy}" Classes="small" />
+                          </Button>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding NeedsName}"
+                             Text="{x:Static loc:UiText.ItHasNoNameOfItsOwn}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Properties}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:PropertyRow">
+                      <Grid ColumnDefinitions="130,*" Margin="0,2">
+                        <TextBlock Classes="muted small" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <SelectableTextBlock Grid.Column="1" Classes="mono" FontSize="12" Text="{Binding Value}" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </UniformGrid>
+
+      <!-- ===== Record ===== -->
+      <ScrollViewer>
+        <ScrollViewer.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="Section" Converter="{x:Static v:Is.Equal}" ConverterParameter="record" />
+            <Binding Path="App" Converter="{x:Static ObjectConverters.IsNotNull}" />
+          </MultiBinding>
+        </ScrollViewer.IsVisible>
+        <StackPanel Spacing="12">
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="muted" TextWrapping="Wrap"
+                         Text="{x:Static loc:UiText.RecordAFewActionsPauseThenUse}" />
+              <WrapPanel ItemSpacing="10" LineSpacing="10" IsVisible="{Binding CanAct}">
+                <TextBox Name="RecordName" Text="{Binding TestName}" PlaceholderText="{x:Static loc:UiText.TestName}" Width="280" />
+                <Button Name="StartRecording" Classes="primary" Command="{Binding StartRecordingCommand}" IsVisible="{Binding !Recording}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource Icon.Record}" Classes="small" />
+                    <TextBlock Text="{x:Static loc:UiText.Record}" IsVisible="{Binding !RecordedLines.Count}" />
+                    <TextBlock Text="{x:Static loc:UiText.ContinueRecording}" IsVisible="{Binding RecordedLines.Count}" />
+                  </StackPanel>
+                </Button>
+                <Button Name="StopRecording" Classes="danger" Command="{Binding StopRecordingCommand}" IsVisible="{Binding Recording}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource Icon.Stop}" Classes="small fail" />
+                    <TextBlock Text="{x:Static loc:UiText.PauseRecording}" />
+                  </StackPanel>
+                </Button>
+              </WrapPanel>
+              <StackPanel Spacing="6" IsEnabled="{Binding !Recording}" IsVisible="{Binding CanAct}">
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                  <Button Name="NewDraft" Command="{Binding NewDraftCommand}" Content="{x:Static loc:UiText.NewDraft}" />
+                  <Button Name="SaveDraft" Command="{Binding SaveDraftCommand}" Content="{x:Static loc:UiText.SaveDraft}" IsEnabled="{Binding CanSaveDraft}" />
+                  <ComboBox Name="SavedDrafts" ItemsSource="{Binding SavedDrafts}" SelectedItem="{Binding SavedDraft}" PlaceholderText="{x:Static loc:UiText.SavedDrafts}" MinWidth="160" />
+                  <Button Name="LoadDraft" Command="{Binding LoadDraftCommand}" Content="{x:Static loc:UiText.LoadDraft}" IsEnabled="{Binding SavedDraft, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <Button Name="DeleteDraft" Command="{Binding DeleteDraftCommand}" Content="{x:Static loc:UiText.DeleteDraft}" IsEnabled="{Binding SavedDraft, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </WrapPanel>
+                <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{x:Static loc:UiText.DraftPrivacyWarning}" />
+              </StackPanel>
+              <TextBlock Classes="muted" IsVisible="{Binding !CanAct}" Text="{x:Static loc:UiText.TestersAndAdminsRecord}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card" IsVisible="{Binding Recording}">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.RecordingNewStepsPrompt}" />
+              <ItemsControl Name="RecordedSteps" ItemsSource="{Binding PendingLines}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="x:String">
+                    <SelectableTextBlock Classes="mono" FontSize="12" Text="{Binding}" TextWrapping="Wrap" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Classes="card" IsVisible="{Binding RecordedLines.Count}">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.TestDraft}" />
+              <ListBox Name="DraftSteps" ItemsSource="{Binding RecordedLines}" SelectedIndex="{Binding StepIndex, Mode=TwoWay}" MaxHeight="240" />
+              <WrapPanel ItemSpacing="8" LineSpacing="6" IsEnabled="{Binding !Recording}">
+                <Button Content="{x:Static loc:UiText.AddVerification}" Command="{Binding ShowSectionCommand}" CommandParameter="inspect" />
+                <Button Name="MoveStepUp" Content="{x:Static loc:UiText.MoveUp}" Command="{Binding ChangeStepCommand}" CommandParameter="up" />
+                <Button Name="MoveStepDown" Content="{x:Static loc:UiText.MoveDown}" Command="{Binding ChangeStepCommand}" CommandParameter="down" />
+                <Button Name="DuplicateStep" Content="{x:Static loc:UiText.Duplicate}" Command="{Binding ChangeStepCommand}" CommandParameter="duplicate" />
+                <Button Content="{x:Static loc:UiText.RemoveStep}" Command="{Binding ChangeStepCommand}" CommandParameter="remove" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding EditingCheck}" IsEnabled="{Binding !Recording}">
+                <TextBox Name="StepValue" Text="{Binding EditedText}" PlaceholderText="{x:Static loc:UiText.StepValue}" />
+                <Button Grid.Column="1" Name="UpdateStep" Content="{x:Static loc:UiText.UpdateStep}" Command="{Binding UpdateCheckCommand}" />
+              </Grid>
+              <TextBlock IsVisible="{Binding NeedsCheck}" TextWrapping="Wrap" Text="{x:Static loc:UiText.NoChecksYetTheseActionsCanSucceed}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card" IsVisible="{Binding RecordedCode, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="heading" Text="{x:Static loc:UiText.TheTest}" VerticalAlignment="Center" />
+                <Button Name="CopyRecordedCode" Grid.Column="1" Classes="ghost" Click="CopyCode" ToolTip.Tip="{x:Static loc:UiText.CopyTheTestMethod}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Data="{StaticResource Icon.Copy}" Classes="small" />
+                    <TextBlock Text="{x:Static loc:UiText.Copy}" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+              <TextBlock Text="{x:Static loc:UiText.ProjectAppName}" />
+              <TextBox Name="ProjectApp" Text="{Binding ProjectApp}" PlaceholderText="{x:Static loc:UiText.NameDeclaredInUnisonapp}" />
+              <Border Classes="inset" Padding="0" ClipToBounds="True">
+                <v:CodeEditorView Name="RecordedCode" Code="{Binding RecordedCode}" Language="csharp" MinHeight="200" MaxHeight="480" />
+              </Border>
+              <StackPanel Spacing="6" IsEnabled="{Binding !Recording}" IsVisible="{Binding Main.ProjectSuite, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="small muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.ReviewTheGeneratedCodeAndAppName}" />
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                  <Button Name="ExportDraft" IsEnabled="{Binding CanExportDraft}" Command="{Binding ExportDraftCommand}" CommandParameter="save" >
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Classes="small" Data="{StaticResource Icon.Folder}" />
+                      <TextBlock Text="{x:Static loc:UiText.SaveToProject}" />
+                    </StackPanel>
+                  </Button>
+                  <Button Name="RunDraft" Classes="primary" IsEnabled="{Binding CanExportDraft}" Command="{Binding ExportDraftCommand}" CommandParameter="run" >
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <PathIcon Classes="small" Data="{StaticResource Icon.Run}" />
+                      <TextBlock Text="{x:Static loc:UiText.BuildAndRunPrompt}" />
+                    </StackPanel>
+                  </Button>
+                </WrapPanel>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- ===== Diagnose ===== -->
+      <DockPanel>
+        <DockPanel.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="Section" Converter="{x:Static v:Is.Equal}" ConverterParameter="diagnose" />
+            <Binding Path="App" Converter="{x:Static ObjectConverters.IsNotNull}" />
+          </MultiBinding>
+        </DockPanel.IsVisible>
+        <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,12">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{x:Static loc:UiText.ReadFromASnapshotOfTheProcess}" />
+            <WrapPanel ItemSpacing="10" LineSpacing="10" IsVisible="{Binding CanAct}">
+              <Button Name="ReadStacks" Classes="primary" Command="{Binding ReadStacksCommand}" IsEnabled="{Binding !Diagnosing}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Code}" Classes="small" />
+                  <TextBlock Text="{x:Static loc:UiText.ReadTheThreadsStacks}" />
+                </StackPanel>
+              </Button>
+              <Button Name="WriteDump" Command="{Binding DumpCommand}" IsEnabled="{Binding !Diagnosing}"
+                      ToolTip.Tip="{x:Static loc:UiText.AFullDumpForADebuggerWritten}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource Icon.Download}" Classes="small" />
+                  <TextBlock Text="{x:Static loc:UiText.WriteADump}" />
+                </StackPanel>
+              </Button>
+            </WrapPanel>
+            <TextBlock Classes="muted" IsVisible="{Binding !CanAct}" Text="{x:Static loc:UiText.TestersAndAdminsDiagnoseApps}" />
+            <SelectableTextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding DumpNote}"
+                                 IsVisible="{Binding DumpNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" IsVisible="{Binding Stacks, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto">
+            <v:CodeView Classes="mono" FontSize="12" Code="{Binding Stacks}" Language="log" TextWrapping="NoWrap" />
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+    </Panel>
+  </Grid>
+</UserControl>

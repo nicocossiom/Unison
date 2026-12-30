@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <PackageType>Template</PackageType>
+    <PackageId>Unison.Templates</PackageId>
+    <Description>A project of Unison UI tests ([UnisonTest]) that run from the test explorers of Visual Studio and VS Code, with dotnet run, or on a Unison automation server.</Description>
+    <PackageTags>dotnet-new templates automation testing</PackageTags>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <ContentTargetFolders>content</ContentTargetFolders>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content
+      Include="unison-uitest/**/*"
+      Exclude="unison-uitest/**/bin/**;unison-uitest/**/obj/**;unison-uitest/UnisonUiTest.csproj"
+    />
+  </ItemGroup>
+  <!-- The test project references the Testing package of the same build: its version is written in at pack time. -->
+  <Target Name="UnisonTemplateProject" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="../Testing/Unison.Testing.csproj" Targets="UnisonPackageVersion">
+      <Output TaskParameter="TargetOutputs" PropertyName="UnisonTestingVersion" />
+    </MSBuild>
+    <PropertyGroup>
+      <UnisonTemplateProject>$(IntermediateOutputPath)unison-uitest/UnisonUiTest.csproj</UnisonTemplateProject>
+    </PropertyGroup>
+    <WriteLinesToFile
+      File="$(UnisonTemplateProject)"
+      Lines="$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)unison-uitest/UnisonUiTest.csproj').Replace('TESTING_VERSION', '$(UnisonTestingVersion)'))))"
+      Overwrite="true"
+      WriteOnlyWhenDifferent="true"
+    />
+    <ItemGroup>
+      <Content Include="$(UnisonTemplateProject)" PackagePath="content/unison-uitest/UnisonUiTest.csproj" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <!-- The plugin's skills for writing and running tests, in the folders Claude Code and Codex read in a project. -->
+    <Content
+      Include="../../../plugin/unison-ui-automation/skills/unison-write-tests/**/*"
+      PackagePath="content/unison-uitest/.claude/skills/unison-write-tests/;content/unison-uitest/.agents/skills/unison-write-tests/"
+    />
+    <Content
+      Include="../../../plugin/unison-ui-automation/skills/unison-run-and-debug/**/*"
+      PackagePath="content/unison-uitest/.claude/skills/unison-run-and-debug/;content/unison-uitest/.agents/skills/unison-run-and-debug/"
+    />
+  </ItemGroup>
+</Project>

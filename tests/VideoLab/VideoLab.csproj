@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/apps/Host/Platform.Windows/Unison.Host.Platform.Windows.csproj" />
+    <ProjectReference Include="../../src/driver/Driver/Unison.Driver.csproj" />
+    <ProjectReference Include="../../src/apps/Server/Unison.Server.csproj" />
+    <ProjectReference Include="../../src/apps/Studio/Studio/Unison.Studio.csproj" />
+    <Compile Include="../../src/apps/Studio/Desktop/CompositionDecoder.cs" Link="CompositionDecoder.cs" />
+    <Compile Include="../../src/apps/Studio/Desktop/FfmpegDecoder.cs" Link="FfmpegDecoder.cs" />
+    <None Include="../../artifacts/studio-video/*.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../src/apps/Studio/Desktop/WindowsVideoPlayer.cs" Link="WindowsVideoPlayer.cs" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Win32" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <None Include="../../artifacts/video-native/*.dll;../../artifacts/video-native/UnisonEncoder.exe" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/apps/Studio/Desktop/Congestion/**/*.cs" />
+    <Using Include="System" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/apps/Studio/Receivers/Nv12.cs" Link="Video/Nv12.cs" />
+  </ItemGroup>
+</Project>

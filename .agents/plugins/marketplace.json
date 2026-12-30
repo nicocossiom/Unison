@@ -1,0 +1,12 @@
+{
+  "name": "unison",
+  "interface": { "displayName": "Unison" },
+  "plugins": [
+    {
+      "name": "unison-ui-automation",
+      "source": { "source": "local", "path": "./plugin/unison-ui-automation" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

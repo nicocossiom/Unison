@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Description>Automation adapters for extended Windows Forms controls whose value differs from their standard WinForms base class. The app calls FormsExAdapters.Register when it starts the endpoint.</Description>
+    <PackageTags>winforms automation testing</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../WinForms/Unison.Endpoint.WinForms.csproj" />
+  </ItemGroup>
+</Project>

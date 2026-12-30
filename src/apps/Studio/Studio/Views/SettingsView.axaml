@@ -1,0 +1,367 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:v="using:Unison.Studio.Views"
+  xmlns:t="using:Unison.Studio.Theme"
+  x:Class="Unison.Studio.Views.SettingsView"
+  x:DataType="vm:SettingsViewModel"
+>
+  <ScrollViewer>
+    <StackPanel Classes="page" Classes.narrow="{Binding Main.IsNarrow}">
+      <StackPanel Classes="header">
+        <TextBlock Classes="title" Text="{x:Static loc:UiText.Settings}" />
+      </StackPanel>
+
+      <WrapPanel>
+        <RadioButton
+          Name="SettingsAppearance"
+          Classes="tab"
+          GroupName="settings"
+          Content="{x:Static loc:UiText.Appearance}"
+          Command="{Binding ShowSectionCommand}"
+          CommandParameter="appearance"
+          IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=appearance, Mode=OneWay}"
+        />
+        <RadioButton
+          Name="SettingsShortcuts"
+          Classes="tab"
+          GroupName="settings"
+          Content="{x:Static loc:UiText.KeyboardShortcuts}"
+          Command="{Binding ShowSectionCommand}"
+          CommandParameter="shortcuts"
+          IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=shortcuts, Mode=OneWay}"
+        />
+        <RadioButton
+          Name="SettingsNotifications"
+          Classes="tab"
+          GroupName="settings"
+          Content="{x:Static loc:UiText.Notifications}"
+          Command="{Binding ShowSectionCommand}"
+          CommandParameter="notifications"
+          IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=notifications, Mode=OneWay}"
+          IsVisible="{Binding Main.CanNotify}"
+        />
+        <RadioButton
+          Name="SettingsAccount"
+          Classes="tab"
+          GroupName="settings"
+          Content="{x:Static loc:UiText.Account}"
+          Command="{Binding ShowSectionCommand}"
+          CommandParameter="account"
+          IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=account, Mode=OneWay}"
+        />
+        <RadioButton
+          Name="SettingsAbout"
+          Classes="tab"
+          GroupName="settings"
+          Content="{x:Static loc:UiText.About}"
+          Command="{Binding ShowSectionCommand}"
+          CommandParameter="about"
+          IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=about, Mode=OneWay}"
+        />
+      </WrapPanel>
+
+      <!-- Appearance -->
+      <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=appearance}">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.Language}" />
+            <ComboBox Name="StudioLanguage" ItemsSource="{Binding Languages}" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
+                      AutomationProperties.Name="{x:Static loc:UiText.Language}" MinWidth="180" />
+            <TextBlock Classes="small" Text="{x:Static loc:UiText.RestartTheStudioToApplyIt}" IsVisible="{Binding LanguageChanged}" />
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.Theme}" />
+            <ItemsControl Name="ThemeChoices" ItemsSource="{Binding ThemeChoices}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="12" LineSpacing="12" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:ThemeChoice">
+                  <RadioButton Classes="swatch" GroupName="theme" IsChecked="{Binding Chosen}" AutomationProperties.Name="{Binding Name}">
+                    <StackPanel Spacing="6" Width="122">
+                      <!-- A small picture of the Studio in the theme's colours. -->
+                      <Border Background="{Binding Canvas}" CornerRadius="5" Height="84" ClipToBounds="True">
+                        <Grid ColumnDefinitions="32,*">
+                          <Border Background="{Binding Panel}">
+                            <StackPanel Spacing="6" Margin="8,10">
+                              <Border Height="5" CornerRadius="2" Background="{Binding Accent}" />
+                              <Border Height="5" CornerRadius="2" Background="{Binding Muted}" />
+                              <Border Height="5" CornerRadius="2" Background="{Binding Muted}" />
+                            </StackPanel>
+                          </Border>
+                          <StackPanel Grid.Column="1" Margin="10" Spacing="6">
+                            <Border Height="6" Width="60" HorizontalAlignment="Left" CornerRadius="2" Background="{Binding Ink}" />
+                            <Border Height="22" CornerRadius="3" Background="{Binding Panel}">
+                              <Border
+                                Width="6"
+                                Height="6"
+                                CornerRadius="3"
+                                Background="{Binding Pass}"
+                                HorizontalAlignment="Left"
+                                Margin="6,0"
+                              />
+                            </Border>
+                            <Border Height="10" Width="34" HorizontalAlignment="Right" CornerRadius="3" Background="{Binding Accent}" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                      <TextBlock Text="{Binding Name}" Margin="4,0,0,2" />
+                    </StackPanel>
+                  </RadioButton>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.CodeViewerTheme}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.VsCodeTextmateSyntaxHighlightingThemeFor}" />
+            </StackPanel>
+            <ComboBox
+              Name="CodeTheme"
+              Grid.Column="1"
+              MinWidth="210"
+              VerticalAlignment="Center"
+              ItemsSource="{Binding CodeThemeChoices}"
+              SelectedItem="{Binding SelectedCodeTheme}"
+            >
+              <ComboBox.ItemTemplate>
+                <DataTemplate DataType="t:CodeThemeOption">
+                  <TextBlock Text="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </Border>
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.FoldTheSidebar}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.OnlyIconsForMoreRoom}" />
+            </StackPanel>
+            <ToggleSwitch
+              Name="FoldSidebar"
+              Grid.Column="1"
+              IsChecked="{Binding Main.SidebarCollapsed}"
+              OnContent=""
+              OffContent=""
+              VerticalAlignment="Center"
+            />
+          </Grid>
+        </Border>
+        <Border Classes="card" IsVisible="{Binding Main.ChoosesDrawing}">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.DrawWithTheGraphicsCard}" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.SmootherOnLargeScreensAbout120Mb}" />
+              <TextBlock Classes="small" Text="{x:Static loc:UiText.RestartTheStudioToApplyIt}" IsVisible="{Binding DrawingChanged}" Margin="0,4,0,0" />
+            </StackPanel>
+            <ToggleSwitch
+              Name="DrawWithGraphicsCard"
+              Grid.Column="1"
+              IsChecked="{Binding DrawsWithGraphicsCard}"
+              OnContent=""
+              OffContent=""
+              VerticalAlignment="Center"
+            />
+          </Grid>
+        </Border>
+      </StackPanel>
+
+      <!-- Shortcuts -->
+      <Border Classes="card" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=shortcuts}">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="heading" Text="{x:Static loc:UiText.KeyboardShortcuts}" />
+          <TextBlock
+            Classes="muted"
+            TextWrapping="Wrap"
+            Margin="0,0,0,8"
+            Text="{x:Static loc:UiText.ChooseChangeThenPressTheNewKeys}"
+          />
+          <ItemsControl ItemsSource="{Binding ShortcutRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:ShortcutRow">
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4">
+                  <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" Classes="chip" MinWidth="70" Margin="0,0,10,0">
+                    <TextBlock Classes="small" Text="{Binding Gesture}" HorizontalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                    <Button Classes="ghost" Content="{x:Static loc:UiText.Change}" Command="{Binding ChangeCommand}" />
+                    <Button Classes="ghost icon" Command="{Binding ResetCommand}" IsVisible="{Binding Changed}" ToolTip.Tip="{x:Static loc:UiText.Reset}">
+                      <PathIcon Data="{StaticResource Icon.Refresh}" Classes="small" />
+                    </Button>
+                    <Button Classes="ghost icon" Command="{Binding ClearCommand}" ToolTip.Tip="{x:Static loc:UiText.NoShortcut}">
+                      <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Notifications -->
+      <Border Classes="card" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=notifications}">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="heading" Text="{x:Static loc:UiText.TellMeWhenRunsEnd}" />
+          <StackPanel Spacing="4">
+            <RadioButton
+              Name="NotifyMine"
+              GroupName="notify"
+              Content="{x:Static loc:UiText.RunsIStart}"
+              Command="{Binding NotifyCommand}"
+              CommandParameter="mine"
+              IsChecked="{Binding Main.NotifyAbout, Converter={x:Static v:Is.Equal}, ConverterParameter=mine, Mode=OneWay}"
+            />
+            <RadioButton
+              Name="NotifyAll"
+              GroupName="notify"
+              Content="{x:Static loc:UiText.EveryRunOfTheServer}"
+              Command="{Binding NotifyCommand}"
+              CommandParameter="all"
+              IsChecked="{Binding Main.NotifyAbout, Converter={x:Static v:Is.Equal}, ConverterParameter=all, Mode=OneWay}"
+            />
+            <RadioButton
+              Name="NotifyNone"
+              GroupName="notify"
+              Content="{x:Static loc:UiText.None}"
+              Command="{Binding NotifyCommand}"
+              CommandParameter="none"
+              IsChecked="{Binding Main.NotifyAbout, Converter={x:Static v:Is.Equal}, ConverterParameter=none, Mode=OneWay}"
+            />
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Main.NotifyText}" />
+          <Button
+            Name="AllowNotifications"
+            Classes="primary"
+            HorizontalAlignment="Left"
+            Content="{x:Static loc:UiText.AllowNotifications}"
+            Command="{Binding Main.AllowNotificationsCommand}"
+            IsVisible="{Binding !Main.NotificationsAllowed}"
+          />
+        </StackPanel>
+      </Border>
+
+      <!-- Account -->
+      <Border Classes="card" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=account}">
+        <StackPanel Spacing="14">
+          <StackPanel Orientation="Horizontal" Spacing="14">
+            <Border Width="52" Height="52" CornerRadius="26" Background="{DynamicResource AccentSoft}">
+              <TextBlock
+                Text="{Binding Main.Initial}"
+                FontSize="20"
+                FontWeight="SemiBold"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+              />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Classes="title" Text="{Binding Main.Info.User, FallbackValue='Not signed in'}" />
+              <TextBlock Classes="muted" Text="{Binding Main.Current.DisplayName, StringFormat={x:Static loc:UiText.OnFormat}, FallbackValue=''}" />
+            </StackPanel>
+          </StackPanel>
+          <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Classes="muted" Text="{x:Static loc:UiText.Role}" Margin="0,4" />
+            <TextBlock Name="AccountRole" Grid.Column="1" Margin="0,4" TextWrapping="Wrap" Text="{Binding RoleText}" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="{x:Static loc:UiText.Connection}" Margin="0,4" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,4">
+              <PathIcon Data="{StaticResource Icon.Lock}" Classes="small pass" />
+              <TextBlock Text="{x:Static v:ConnectionTrust.Text}" IsVisible="{Binding !Main.Current.IsLocal, FallbackValue=False}" />
+              <TextBlock Text="{x:Static loc:UiText.OnThisComputerOnly}" IsVisible="{Binding Main.Current.IsLocal, FallbackValue=False}" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Classes="muted" Text="{x:Static loc:UiText.Address}" Margin="0,4" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Main.Current.Where, FallbackValue=''}" Margin="0,4" />
+          </Grid>
+          <Button
+            Name="SignOutButton"
+            HorizontalAlignment="Left"
+            Command="{Binding Main.SignOutCommand}"
+            IsVisible="{Binding !Main.Current.IsLocal, FallbackValue=False}"
+          >
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <PathIcon Data="{StaticResource Icon.SignOut}" Classes="small" />
+              <TextBlock Text="{x:Static loc:UiText.SignOut}" />
+            </StackPanel>
+          </Button>
+          <Border Classes="divider" IsVisible="{Binding HasPassword}" />
+          <StackPanel Spacing="8" MaxWidth="420" HorizontalAlignment="Left" IsVisible="{Binding HasPassword}">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.ChangePassword}" />
+            <TextBox Name="CurrentPasswordBox" PlaceholderText="{x:Static loc:UiText.CurrentPassword}" PasswordChar="•" Text="{Binding CurrentPassword}" />
+            <TextBox
+              Name="NextPasswordBox"
+              PlaceholderText="{x:Static loc:UiText.NewPassword12CharactersOrMore}"
+              PasswordChar="•"
+              Text="{Binding NextPassword}"
+            />
+            <TextBox Name="RepeatPasswordBox" PlaceholderText="{x:Static loc:UiText.RepeatNewPassword}" PasswordChar="•" Text="{Binding RepeatPassword}" />
+            <Button
+              Name="ChangePassword"
+              Classes="primary"
+              HorizontalAlignment="Left"
+              Content="{x:Static loc:UiText.Change}"
+              Command="{Binding ChangePasswordCommand}"
+            />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- About -->
+      <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=about}">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <Image Source="{DynamicResource BrandLogo}" Height="44" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="title" Text="Unison Studio" />
+                <TextBlock Name="StudioVersion" Classes="muted" Text="{Binding Version, StringFormat={x:Static loc:UiText.VersionFormat}}" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Classes="muted small" Text="{x:Static loc:UiText.Unison2026AllRightsReserved}" />
+            <TextBlock
+              Classes="muted small"
+              TextWrapping="Wrap"
+              Text="{x:Static loc:UiText.IconsMaterialDesignIconsByPictogrammersApache}"
+            />
+          </StackPanel>
+        </Border>
+        <Border Classes="card" IsVisible="{Binding Main.Updates.Available}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="{x:Static loc:UiText.Updates}" />
+            <TextBlock Name="UpdateStatus" Classes="muted" TextWrapping="Wrap" Text="{Binding Main.Updates.Status}" />
+            <StackPanel Spacing="8" IsVisible="{Binding Main.Updates.Installed}">
+              <TextBox
+                Name="UpdateSource"
+                PlaceholderText="{Binding Main.Updates.Placeholder}"
+                Text="{Binding Main.Updates.Source, UpdateSourceTrigger=LostFocus}"
+                MaxWidth="520"
+                HorizontalAlignment="Stretch"
+              />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                  Name="CheckForUpdates"
+                  Content="{x:Static loc:UiText.CheckForUpdates}"
+                  Command="{Binding Main.Updates.CheckNowCommand}"
+                  IsEnabled="{Binding Main.Updates.CanCheck}"
+                />
+                <Button
+                  Name="RestartIntoUpdate"
+                  Classes="primary"
+                  Content="{x:Static loc:UiText.Restart}"
+                  Command="{Binding Main.Updates.RestartCommand}"
+                  IsVisible="{Binding Main.Updates.Ready}"
+                />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,48 @@
+# A shared automation server with the web Studio in front of it:
+#   podman compose -f deploy/docker/compose.yaml up -d
+# then http://localhost:8080 on this computer, or https://<this computer>:8443 from others.
+# The first start makes the admin UNISON_ADMIN with UNISON_PASSWORD (at least 12 characters).
+name: unison
+
+services:
+  server:
+    image: ${UNISON_REGISTRY:-localhost/unison}/server:${UNISON_VERSION:-latest}
+    build:
+      context: server
+      additional_contexts:
+        publish: ../../artifacts/docker/publish/server
+    hostname: automation-server
+    environment:
+      UNISON_NAME: ${UNISON_NAME:-Automation server}
+      UNISON_ADMIN: ${UNISON_ADMIN:-admin}
+      UNISON_PASSWORD: ${UNISON_PASSWORD:?set UNISON_PASSWORD for the first admin}
+    volumes:
+      - server-data:/data
+      # Lab computers by SSH name: a folder with config and keys, as ~/.ssh.
+      # - ${USERPROFILE}/.ssh:/ssh:ro
+    ports:
+      # For the desktop Studio and unison, which trust the server by its fingerprint.
+      - "47950:47950"
+    restart: unless-stopped
+
+  studio:
+    image: ${UNISON_REGISTRY:-localhost/unison}/studio-web:${UNISON_VERSION:-latest}
+    build:
+      context: studio-web
+      additional_contexts:
+        publish: ../../artifacts/docker/publish/studio-web
+    environment:
+      UNISON_SERVER: server:47950
+      UNISON_STUDIO_HTTPS_PORT: "8443"
+    volumes:
+      - studio-data:/data
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  server-data:
+  studio-data:

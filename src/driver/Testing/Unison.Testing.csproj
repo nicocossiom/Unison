@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Unison.Testing</RootNamespace>
+    <Description>Declared Unison UI tests ([UnisonTest]) of Windows Forms and Avalonia apps, and the driver that acts on the apps through their automation endpoints. Runs under Microsoft.Testing.Platform: Visual Studio's and VS Code's test explorers list, run and debug the tests, and dotnet test runs them. The program's Main is return await UnisonTestApp.RunAsync(args);.</Description>
+    <PackageTags>winforms avalonia automation testing json-rpc</PackageTags>
+    <!-- Microsoft.Testing.Platform.MSBuild makes every project referencing it a test application, not packed; this one
+         is the library test applications reference. -->
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <IsPackable>true</IsPackable>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackDriver</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Testing.Platform" Version="2.5.3" />
+    <!-- Its build files reach the test applications: they make them test applications that test explorers find. -->
+    <PackageReference Include="Microsoft.Testing.Platform.MSBuild" Version="2.5.3" PrivateAssets="none" />
+    <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
+    <!-- The Driver's and Machine's packages, which their assemblies packed here need. -->
+    <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../protocol/Unison.Protocol.csproj" />
+    <!-- Not packages of their own: their assemblies are packed into this one (PackDriver). A project in this repository
+         that references this one by project references the Driver's project too. -->
+    <ProjectReference Include="../Driver/Unison.Driver.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../Machine/Unison.Machine.csproj" PrivateAssets="all" />
+    <!-- Packed as an analyzer: test projects using the package get their manifest written at build time. Projects
+         that reference this one directly reference the generator too, with OutputItemType="Analyzer". -->
+    <ProjectReference
+      Include="../Generators/Unison.Driver.Generators.csproj"
+      ReferenceOutputAssembly="false"
+      PrivateAssets="all"
+    />
+    <None
+      Include="../Generators/bin/$(Configuration)/netstandard2.0/Unison.Driver.Generators.dll"
+      Pack="true"
+      PackagePath="analyzers/dotnet/cs"
+      Visible="false"
+    />
+    <!-- Imported by test projects using the package: they are test applications with their own Main, and the apps
+         they name with UnisonApp are described for the runner. Projects that reference this one directly import them. -->
+    <None Include="build/Unison.Testing.props" Pack="true" PackagePath="build" />
+    <None Include="build/Unison.Testing.targets" Pack="true" PackagePath="build" />
+  </ItemGroup>
+  <Target Name="PackDriver" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_UnisonPacked
+        Include="@(ReferenceCopyLocalPaths)"
+        Condition="'%(Extension)' == '.dll' and ('%(Filename)' == 'Unison.Driver' or '%(Filename)' == 'Unison.Machine')"
+      />
+      <_UnisonPackedDocs Include="@(_UnisonPacked->'%(RootDir)%(Directory)%(Filename).xml')" />
+      <BuildOutputInPackage Include="@(_UnisonPacked)" />
+      <!-- Their documentation, for the editor's tips. -->
+      <BuildOutputInPackage Include="@(_UnisonPackedDocs)" Condition="Exists('%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+  <!-- The version the template's test projects reference, written into it when it is packed. -->
+  <Target Name="UnisonPackageVersion" Returns="$(PackageVersion)" />
+</Project>

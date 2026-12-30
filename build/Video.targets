@@ -1,0 +1,39 @@
+<Project>
+  <PropertyGroup>
+    <VideoX64 Condition="('$(RuntimeIdentifier)' == 'win-x64' or ('$(RuntimeIdentifier)' == '' and '$(TargetFramework)' != 'net10.0' and '$(NETCoreSdkRuntimeIdentifier)' == 'win-x64'))">true</VideoX64>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(VideoX64)' == 'true'">
+    <HostVideo Condition="'$(HostVideo)' == '' and '$(OS)' == 'Windows_NT'">true</HostVideo>
+    <RtcOnly Condition="'$(TargetFramework)' == 'net48'">-RtcOnly</RtcOnly>
+    <VideoRoot>$(MSBuildThisFileDirectory)../</VideoRoot>
+    <VideoNativeRoot>$(VideoRoot)artifacts/video-native</VideoNativeRoot>
+    <VideoNativeRoot Condition="'$(TargetFramework)' == 'net48'">$(VideoRoot)artifacts/video-framework-rtc</VideoNativeRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(HostVideo)' == 'true' and '$(VideoX64)' == 'true'">
+    <VideoNativeFile Include="UnisonVideo.dll;UnisonEncoder.exe;datachannel.dll;libdatachannel-LICENSE;libdatachannel-SOURCE;msvcp140.dll;vcruntime140.dll;vcruntime140_1.dll" />
+    <VideoNativeFile Remove="UnisonVideo.dll;UnisonEncoder.exe" Condition="'$(TargetFramework)' == 'net48'" />
+    <VideoPayload Include="@(VideoNativeFile)" />
+    <VideoPayload Remove="UnisonVideo.dll;UnisonEncoder.exe" Condition="'$(StudioVideo)' == 'true'" />
+    <Content Include="@(VideoPayload->'$(VideoNativeRoot)/%(Identity)')"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(HostVideo)' == 'true' and '$(VideoX64)' == 'true'">
+    <VideoInput Include="$(VideoRoot)build/Build-HostVideo.ps1;$(VideoRoot)build/Video.targets;$(VideoRoot)src/apps/Host/Platform.Windows/Video/Native/Codec.cpp;$(VideoRoot)src/apps/Host/Platform.Windows/Video/Native/Scaler.cpp;$(VideoRoot)src/apps/Host/Platform.Windows/Video/Native/ScaleNv12.hlsl;$(VideoRoot)src/apps/Host/Platform.Windows/Video/Native/Encoder.cpp" />
+  </ItemGroup>
+  <Target Name="BuildHostVideo" BeforeTargets="PrepareForBuild"
+          Condition="'$(HostVideo)' == 'true' and '$(VideoX64)' == 'true' and '$(OS)' == 'Windows_NT'"
+          Inputs="@(VideoInput)"
+          Outputs="@(VideoNativeFile->'$(VideoNativeRoot)/%(Identity)')">
+    <Exec Command="pwsh -NoProfile -File &quot;$(VideoRoot)build/Build-HostVideo.ps1&quot; $(RtcOnly) -Sources &quot;@(VideoInput)&quot; -Payload &quot;@(VideoNativeFile)&quot;" />
+  </Target>
+  <ItemGroup Condition="'$(StudioVideo)' == 'true' and '$(VideoX64)' == 'true' and '$(HostVideo)' == 'true'">
+    <DecoderFile Include="UnisonDecoder.dll;avcodec-62.dll;avutil-60.dll;FFmpeg-LICENSE;FFmpeg-BUILD;libwinpthread-1.dll;mingw-LICENSE" />
+    <Content Include="@(DecoderFile->'$(VideoRoot)artifacts/studio-video/%(Identity)'->Exists())" Link="%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckStudioVideo" BeforeTargets="PrepareForPublish"
+          Condition="'$(StudioVideo)' == 'true' and '$(VideoX64)' == 'true' and '$(HostVideo)' == 'true'">
+    <Error Condition="!Exists('$(VideoRoot)artifacts/studio-video/%(DecoderFile.Identity)')"
+           Text="Missing %(DecoderFile.Identity). Run bash build/Build-StudioVideo.sh in WSL before publishing Studio." />
+  </Target>
+</Project>

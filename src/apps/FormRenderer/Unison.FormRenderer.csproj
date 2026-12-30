@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFrameworks>net48;net10.0-windows</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>FormRenderer</AssemblyName>
+    <ApplicationManifest Condition="'$(TargetFramework)' == 'net48'">renderer.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Design" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
+  <!-- Framework reads its DPI settings before WinForms initializes. Keep the default worker unchanged. -->
+  <Target Name="NativeDpiWorker" AfterTargets="Build" Condition="'$(TargetFramework)' == 'net48'">
+    <Copy SourceFiles="$(TargetPath);native.config" DestinationFiles="$(TargetDir)NativeRenderer.exe;$(TargetDir)NativeRenderer.exe.config" SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <None Update="Mono.Cecil.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

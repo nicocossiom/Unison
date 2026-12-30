@@ -1,0 +1,12 @@
+logLevel: warn
+rtsp: false
+rtmp: false
+hls: false
+srt: false
+moq: false
+webrtcAddress: 127.0.0.1:18889
+webrtcLocalUDPAddress: 127.0.0.1:18189
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: [127.0.0.1]
+paths:
+  bench:

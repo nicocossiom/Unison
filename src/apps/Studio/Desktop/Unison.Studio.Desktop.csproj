@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <!-- On Windows, with Windows' own API too: its notifications. -->
+    <TargetFramework Condition="'$(OS)' == 'Windows_NT'">net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework Condition="'$(OS)' != 'Windows_NT'">net10.0</TargetFramework>
+    <SupportedOSPlatformVersion Condition="'$(OS)' == 'Windows_NT'">10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- StreamJsonRpc's threading library brings WPF on Windows, which the Studio does not use and cannot be compiled ahead of time. -->
+    <DisableTransitiveFrameworkReferences>true</DisableTransitiveFrameworkReferences>
+    <OutputType>WinExe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Unison.Studio.Desktop</AssemblyName>
+    <RootNamespace>Unison.Studio.Desktop</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ApplicationIcon>..\Studio\Assets\studio.ico</ApplicationIcon>
+    <Description>Unison Studio on Windows, Linux and macOS; "This computer" is the person's own server, started when needed.</Description>
+  </PropertyGroup>
+  <!--
+    Published compiled ahead of time: one program of native code, started without compiling anything, smaller in memory.
+    What JSON, JSON-RPC and the test endpoint reach is generated at build time; the analysis warns of anything that is not.
+    The command line and the server program are published beside it the same way (build/Package).
+  -->
+  <PropertyGroup>
+    <PublishAot>true</PublishAot>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+    <!-- ANGLE's Direct3D library: for drawing with the graphics card, when the settings ask for it. -->
+    <!-- Installed and updated through Velopack. -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The icon Windows shows on the Studio's notifications. -->
+    <None Include="../Browser/wwwroot/icon-192.png" Link="studio.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Studio/Unison.Studio.csproj" />
+    <!-- The test endpoint: off unless the Studio is started with its automation port option. -->
+    <ProjectReference Include="../../../endpoint/Avalonia/Unison.Endpoint.Avalonia.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built with the Studio and put beside it, as the installer does: the command line, with the server program in its server\ folder. -->
+    <ProjectReference
+      Include="../../Cli/Unison.Cli.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      SkipGetTargetFrameworkProperties="true"
+      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;OutDir"
+    />
+  </ItemGroup>
+  <Target Name="CopyCommandLine" AfterTargets="Build">
+    <ItemGroup>
+      <CommandLineFile Include="../../Cli/bin/$(Configuration)/net10.0/**/*" Exclude="../../Cli/bin/$(Configuration)/net10.0/**/*.pdb" />
+    </ItemGroup>
+    <Copy
+      SourceFiles="@(CommandLineFile)"
+      DestinationFiles="@(CommandLineFile->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+    />
+  </Target>
+  <PropertyGroup>
+    <StudioVideo>true</StudioVideo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System" />
+    <None Update="Congestion/Agash/LICENSE" Link="Agash-LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../Host/Platform.Windows/Video/VideoPeer.cs" Link="Video/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <Import Project="../../../../build/Video.targets" />
+  <ItemGroup>
+    <Compile Include="../Receivers/AppleDecoder.cs" Link="Video/AppleDecoder.cs" />
+    <Compile Include="../Receivers/Avc.cs" Link="Video/Avc.cs" />
+  </ItemGroup>
+  <PropertyGroup>
+    <LinuxVideoRid>$(RuntimeIdentifier)</LinuxVideoRid>
+    <LinuxVideoRid Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkPortableRuntimeIdentifier)</LinuxVideoRid>
+    <LinuxDecoder>$(MSBuildThisFileDirectory)../../../../artifacts/studio-video-$(LinuxVideoRid)/libUnisonDecoder.so</LinuxDecoder>
+  </PropertyGroup>
+  <ItemGroup Condition="$(LinuxVideoRid.StartsWith('linux-')) and Exists('$(LinuxDecoder)')">
+    <Content Include="$(LinuxDecoder)" Link="libUnisonDecoder.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Receivers/Nv12.cs" Link="Video/Nv12.cs" />
+  </ItemGroup>
+</Project>

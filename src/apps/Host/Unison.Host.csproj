@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <!-- .NET Framework: it runs on any Windows computer as it is, with nothing to install. -->
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Unison.Host</AssemblyName>
+    <RootNamespace>Unison.Host</RootNamespace>
+    <ApplicationIcon>host.ico</ApplicationIcon>
+    <!-- Restored for the runtime it builds for whatever runtime a project publishing it restores it with. -->
+    <RuntimeIdentifiers>win-x86</RuntimeIdentifiers>
+    <IsPackable>false</IsPackable>
+    <Description>Serves a computer to automation drivers on the network: launches and stops apps, relays connections to their endpoints, moves files.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="WinForms/**/*.cs" />
+    <ProjectReference Include="Core/Unison.Host.Core.csproj" />
+    <ProjectReference Include="Platform.Windows/Unison.Host.Platform.Windows.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <HostVideo Condition="'$(OS)' == 'Windows_NT' and '$(HostVideo)' == ''">true</HostVideo>
+    <FrameworkVideoDir>$(MSBuildProjectDirectory)/obj/$(Configuration)/framework-video</FrameworkVideoDir>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(HostVideo)' == 'true'">
+    <Content Include="$(FrameworkVideoDir)/UnisonVideo.dll" Link="UnisonVideo.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildFrameworkVideo" BeforeTargets="PrepareForBuild" Condition="'$(HostVideo)' == 'true'"
+          Inputs="../../../build/Build-FrameworkVideo.ps1;Platform.Windows/Video/Native/Codec.cpp"
+          Outputs="$(FrameworkVideoDir)/UnisonVideo.dll">
+    <Exec Command="pwsh -NoProfile -File &quot;../../../build/Build-FrameworkVideo.ps1&quot; -OutputDirectory &quot;$(FrameworkVideoDir)&quot;" />
+  </Target>
+  <Import Project="../../../build/Video.targets" />
+</Project>

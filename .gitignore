@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+artifacts/
+automation-results/
+
+# The host the build copies beside unison
+src/apps/Cli/host/
+
+# Firebase project the Android Studio is built with
+src/apps/Studio/Android/google-services.json

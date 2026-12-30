@@ -1,0 +1,25 @@
+{
+  "installers": [
+    {
+      "id": "Unison.Studio",
+      "title": "Unison Studio",
+      "folder": "artifacts/studio/staging/app",
+      "exe": "Unison.Studio.Desktop.exe",
+      "icon": "src/apps/Studio/Studio/Assets/studio.ico",
+      "shortcuts": "StartMenuRoot,Desktop",
+      "output": "artifacts/studio"
+    },
+    {
+      "id": "Unison.Host",
+      "title": "Unison Host",
+      "folder": "artifacts/studio/staging/app/server/host",
+      "exe": "Unison.Host.exe",
+      "icon": "src/apps/Host/host.ico",
+      "shortcuts": "StartMenuRoot",
+      "output": "artifacts/host",
+      "vpk": [
+        "--skipVeloAppCheck"
+      ]
+    }
+  ]
+}

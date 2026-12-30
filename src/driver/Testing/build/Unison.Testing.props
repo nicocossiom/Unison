@@ -1,0 +1,8 @@
+<Project>
+  <!-- A suite of declared tests is a test application of Microsoft.Testing.Platform, so test explorers and dotnet test
+       find it; its Main calls UnisonTestApp.RunAsync, so the platform generates none. -->
+  <PropertyGroup>
+    <IsTestingPlatformApplication>true</IsTestingPlatformApplication>
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- A program: the server runs it, built for its own platform, with the computers it prepared. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ROOT_NAMESPACE</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The app under test, carried in the suite so that every computer of a run has it; tests launch it by Name. -->
+    <UnisonApp Include="APP_NAME" Project="APP_PATH" />
+  </ItemGroup>
+  <ItemGroup>
+    <!--#if (useDriverProject) -->
+    <ProjectReference Include="$([System.IO.Path]::GetDirectoryName('DRIVER_PATH'))/../Testing/Unison.Testing.csproj" />
+    <!-- The package carries the Driver; a project reference to Testing does not pass it on. -->
+    <ProjectReference Include="DRIVER_PATH" />
+    <!-- Writes the manifest of the tests at build time; the package brings it by itself. -->
+    <ProjectReference
+      Include="$([System.IO.Path]::GetDirectoryName('DRIVER_PATH'))/../Generators/Unison.Driver.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+    <!--#else -->
+    <!-- The driver, and the test explorers of Visual Studio and VS Code: the program is a test application. -->
+    <PackageReference Include="Unison.Testing" Version="TESTING_VERSION" />
+    <!--#endif -->
+  </ItemGroup>
+  <!--#if (useDriverProject) -->
+  <!-- Makes the program a test application and records its preparation declarations; the packages bring them by
+       themselves. -->
+  <Import Project="$([System.IO.Path]::GetDirectoryName('DRIVER_PATH'))/../Testing/build/Unison.Testing.props" />
+  <Import Project="$([System.IO.Path]::GetDirectoryName('DRIVER_PATH'))/../Testing/build/Unison.Testing.targets" />
+  <!--#endif -->
+</Project>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <!-- Let the Android SDK select the device ABIs. Trimmed releases otherwise inherit the build machine's runtime. -->
+    <UseDefaultPublishRuntimeIdentifier>false</UseDefaultPublishRuntimeIdentifier>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <RootNamespace>Unison.Studio.Android</RootNamespace>
+    <ApplicationId>com.unison.studio</ApplicationId>
+    <ApplicationTitle>Unison Studio</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.1</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <IsPackable>false</IsPackable>
+    <Description>Unison Studio on Android: a client of shared automation servers.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="12.1.6" />
+    <!-- Firebase Cloud Messaging: servers reach the device while the Studio is not running. -->
+    <PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.1" />
+    <!-- Firebase brings Lifecycle.Process 2.10, which asks for the Lifecycle.Runtime 2.10 that Avalonia raises to 2.11. -->
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.0.1" />
+  </ItemGroup>
+  <!--
+    The Firebase project the Studio is built with, from its console: without it the Studio shows notifications only
+    while it runs. Kept out of the repository, as it names the project.
+  -->
+  <ItemGroup Condition="Exists('google-services.json')">
+    <GoogleServicesJson Include="google-services.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Studio/Unison.Studio.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Receivers/Avc.cs" Link="Video/Avc.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Receivers/Nv12.cs" Link="Video/Nv12.cs" />
+  </ItemGroup>
+</Project>

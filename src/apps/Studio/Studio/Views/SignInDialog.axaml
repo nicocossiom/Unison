@@ -1,0 +1,90 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  x:Class="Unison.Studio.Views.SignInDialog"
+  x:DataType="vm:MainViewModel"
+>
+  <Border Name="SignInCard" Classes="card" MaxWidth="460" Padding="24" BoxShadow="0 12 40 0 #66000000">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <PathIcon Data="{StaticResource Icon.Server}" Classes="large muted" Margin="0,2,12,0" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1">
+          <TextBlock Classes="title" Text="{x:Static loc:UiText.AddAServer}" IsVisible="{Binding AddingServer}" />
+          <TextBlock Classes="title" Text="{Binding FormName, StringFormat={x:Static loc:UiText.ConnectFormat}}" IsVisible="{Binding !AddingServer}" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{x:Static loc:UiText.ItsAddressAndYourUserOnIt}" />
+        </StackPanel>
+        <Button Name="CloseSignIn" Grid.Column="2" Classes="ghost icon" Command="{Binding CloseFormCommand}" ToolTip.Tip="{x:Static loc:UiText.Close}" VerticalAlignment="Top">
+          <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+        </Button>
+      </Grid>
+
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{x:Static loc:UiText.NameHeading}" />
+        <TextBox Name="FormNameBox" Text="{Binding FormName}" PlaceholderText="{x:Static loc:UiText.WhatToCallItEGLab}" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Classes="label" Text="{x:Static loc:UiText.AddressHeading}" VerticalAlignment="Center" />
+          <Button
+            Classes="help"
+            ToolTip.Tip="{x:Static loc:UiText.TheServerSComputerNameOrIp}"
+          >
+            <PathIcon Data="{StaticResource Icon.Help}" Classes="small" />
+          </Button>
+        </StackPanel>
+        <TextBox Name="FormAddressBox" Text="{Binding FormAddress}" PlaceholderText="{x:Static loc:UiText.LabServerOrLabServer47950}" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{x:Static loc:UiText.UserHeading}" />
+        <TextBox Name="FormUserBox" Text="{Binding FormUser}" PlaceholderText="{x:Static loc:UiText.YourUserOnTheServer}" />
+      </StackPanel>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="label" Text="{x:Static loc:UiText.PasswordHeading}" />
+        <TextBox Name="FormPasswordBox" Text="{Binding FormPassword}" PasswordChar="•" RevealPassword="False" PlaceholderText="{x:Static loc:UiText.NeverKeptByTheStudio}" />
+      </StackPanel>
+
+      <!-- A server never seen: its certificate's fingerprint, to check before trusting it. -->
+      <Border
+        Background="{DynamicResource BusySoft}"
+        CornerRadius="{StaticResource Radius}"
+        Padding="12"
+        IsVisible="{Binding UnknownFingerprint, Converter={x:Static ObjectConverters.IsNotNull}}"
+      >
+        <StackPanel Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.Shield}" Classes="small busy" />
+            <TextBlock Text="{x:Static loc:UiText.CheckThisServerBeforeTrustingIt}" FontWeight="SemiBold" />
+          </StackPanel>
+          <TextBlock
+            TextWrapping="Wrap"
+            Classes="muted"
+            Text="{x:Static loc:UiText.TheStudioHasNotSeenItBefore}"
+          />
+          <SelectableTextBlock Name="ServerFingerprint" Classes="mono" TextWrapping="Wrap" Text="{Binding UnknownFingerprint}" />
+          <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding AnnouncedNote}" IsVisible="{Binding AnnouncedNote.Length}" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Name="FormError" Classes="error" Text="{Binding FormError}" IsVisible="{Binding FormError.Length}" />
+
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="0,6,0,0">
+        <Button
+          Name="ForgetServer" Grid.ColumnSpan="2" HorizontalAlignment="Left" Margin="0,0,0,8"
+          Classes="danger"
+          Content="{x:Static loc:UiText.ForgetThisServer}"
+          Command="{Binding ForgetServerCommand}"
+          IsVisible="{Binding !AddingServer}"
+        />
+        <Button Name="CancelForm" Grid.Row="1" HorizontalAlignment="Right" Classes="ghost" Content="{x:Static loc:UiText.Cancel}" Command="{Binding CloseFormCommand}" Margin="0,0,8,0" />
+        <Button Name="SubmitForm" Grid.Row="1" Grid.Column="1" Classes="primary" Command="{Binding SubmitFormCommand}" IsEnabled="{Binding !Connecting}">
+          <Panel>
+            <TextBlock Text="{x:Static loc:UiText.Connect}" IsVisible="{Binding UnknownFingerprint, Converter={x:Static ObjectConverters.IsNull}}" />
+            <TextBlock Text="{x:Static loc:UiText.TrustAndConnect}" IsVisible="{Binding UnknownFingerprint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Panel>
+        </Button>
+      </Grid>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>unison</AssemblyName>
+    <RootNamespace>Unison.Cli</RootNamespace>
+    <Description>The automation command line: runs, tests, suites and results on a server, calling an app by hand, and the server's own commands handed to the server program.</Description>
+    <!-- Installed with its own installer, never as a package. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <!-- Published for a runtime, it is compiled ahead of time. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0' and '$(RuntimeIdentifier)' != ''">
+    <PublishAot>true</PublishAot>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Client/Unison.Client.csproj" />
+    <!-- Calling an app's endpoint by hand, and the apps running now. -->
+    <ProjectReference Include="../../driver/Driver/Unison.Driver.csproj" />
+    <!--
+      Carried in its folder as server\ until the server has an installer of its own: the commands it hands on, and this
+      computer's own server, run it from there.
+    -->
+    <ProjectReference
+      Include="../Server/Unison.Server.csproj"
+      ReferenceOutputAssembly="false"
+      Private="false"
+      SkipGetTargetFrameworkProperties="true"
+      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier"
+    />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <ProjectReference Include="../FormRenderer/Unison.FormRenderer.csproj"
+      ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true"
+      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;PublishAot;SelfContained;PublishDir" />
+  </ItemGroup>
+  <Target Name="RendererFiles" AfterTargets="ResolveProjectReferences" Condition="'$(OS)' == 'Windows_NT'">
+    <ItemGroup>
+      <RendererFile Include="../FormRenderer/bin/$(Configuration)/**/*"
+        Exclude="../FormRenderer/bin/$(Configuration)/**/*.pdb;../FormRenderer/bin/$(Configuration)/**/*.xml;../FormRenderer/bin/$(Configuration)/**/Mono.Cecil.*.dll;../FormRenderer/bin/$(Configuration)/**/win-*/**;../FormRenderer/bin/$(Configuration)/**/publish/**" />
+      <Content Include="@(RendererFile)" Link="renderer/%(RendererFile.RecursiveDir)%(RendererFile.Filename)%(RendererFile.Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <Target Name="ServerFiles">
+    <ItemGroup>
+      <ServerFile
+        Include="../Server/bin/$(Configuration)/net10.0/**/*"
+        Exclude="../Server/bin/$(Configuration)/net10.0/**/*.pdb;../Server/bin/$(Configuration)/net10.0/**/*.xml;../Server/bin/$(Configuration)/net10.0/win-*/**;../Server/bin/$(Configuration)/net10.0/linux-*/**;../Server/bin/$(Configuration)/net10.0/osx-*/**"
+      />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyServer" AfterTargets="Build" DependsOnTargets="ServerFiles">
+    <Copy
+      SourceFiles="@(ServerFile)"
+      DestinationFiles="@(ServerFile->'$(OutDir)server/%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true"
+    />
+  </Target>
+</Project>

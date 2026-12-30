@@ -1,0 +1,8 @@
+{
+  "name": "unison-ui-automation",
+  "displayName": "Unison UI Automation",
+  "description": "Use Unison: install it, add it to a WinForms or Avalonia app, write UI tests, run them and find out why they failed, and set up a shared server with its lab computers and virtual machines.",
+  "author": { "name": "Nicolás Cossío Miravalles" },
+  "keywords": ["ui-testing", "winforms", "avalonia", "automation", "unison"],
+  "mcpServers": "./mcp.json"
+}

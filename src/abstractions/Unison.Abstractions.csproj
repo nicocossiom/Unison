@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Unison</RootNamespace>
+    <Description>What a control can do, said by the control itself: the interfaces a control implements so the automation endpoint can drive it. No dependencies.</Description>
+    <PackageTags>winforms automation testing</PackageTags>
+  </PropertyGroup>
+</Project>

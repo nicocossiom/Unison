@@ -1,0 +1,49 @@
+// The project's test settings, for everyone who runs its tests: from Visual Studio or VS Code (F5, Test Explorer),
+// dotnet run, unison and a server. Each option below shows its default: remove the // to change it.
+// What a run is given wins over this file: the program's options (--retries...) and a server's run settings.
+// Your own settings go in unisontest.user.json beside this file, with the same options; it stays on your computer.
+{
+  // How fast tests act: "full"; "watchable", slow enough to follow, with the endpoint's cursor and keys shown; "slow".
+  // "speed": "full",
+
+  // Where the apps' windows open: "background", "front" or "headless" (private Windows desktop).
+  // "apps": "background",
+
+  // How actions reach the apps: "Direct", through the controls; or "Messages", as posted mouse and key messages.
+  // "input": "Direct",
+
+  // Video of each connected app: "Never", "OnFailure" or "Always".
+  // "recordings": "Never",
+
+  // Video limits when recording: "compact", "balanced", "smooth", "native" or fps,width,quality such as "15,1440,75".
+  // "video": "balanced",
+
+  // A screenshot of every app at the end of each step, for the report.
+  // "screenshots": true,
+
+  // The controls of every app at the end of each step, to look at afterwards.
+  // "trees": true,
+
+  // The folder results go to, a folder per run in it; relative to where the program runs.
+  // "results": "automation-results",
+
+  // How many more times a failed test runs, instead of the tests' own Retries.
+  // "retries": 0,
+
+  // How long a test may take, in seconds, instead of the tests' own TimeoutSeconds; no limit by default.
+  // "testTimeout": 600,
+
+  // Stop at the first test that fails.
+  // "failFast": false,
+
+  // Values of the tests' parameters ([UnisonParameter]), by name.
+  // "parameters": { "name": "value" },
+
+  // The profile used when none is chosen: --profile, or UNISON_PROFILE (as a .runsettings file can set).
+  // "profile": "Watchable",
+
+  // Named sets of the options above, over them when chosen.
+  "profiles": {
+    "Watchable": { "speed": "watchable", "apps": "front" }
+  }
+}

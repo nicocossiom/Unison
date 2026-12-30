@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Declared UI tests of Unison Studio, driven through its automation endpoint with its data in a folder of
+         their own. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- dotnet test runs it through the platform while the repository's other test projects stay on VSTest. -->
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The Studio, with the unison program it starts its local server from beside it. -->
+    <!-- The desktop build includes its local server tooling through an AfterBuild target. -->
+    <!-- The app the sample suite tests, recorded from the Studio's Apps page. -->
+    <UnisonApp Include="sample" Project="../../samples/AutomationSample.Avalonia/AutomationSample.Avalonia.csproj" Framework="net10.0" />
+    <!-- The suite the Studio runs: built here, bundled and sent to the servers the tests start. -->
+    <UnisonApp Include="sample-suite" Project="../StudioSampleSuite/StudioSampleSuite.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/driver/Testing/Unison.Testing.csproj" />
+    <ProjectReference Include="../../src/driver/Driver/Unison.Driver.csproj" />
+    <ProjectReference
+      Include="../../src/driver/Generators/Unison.Driver.Generators.csproj"
+      OutputItemType="Analyzer"
+      ReferenceOutputAssembly="false"
+    />
+  </ItemGroup>
+  <Import Project="../../src/driver/Testing/build/Unison.Testing.props" />
+  <Import Project="../../src/driver/Testing/build/Unison.Testing.targets" />
+</Project>

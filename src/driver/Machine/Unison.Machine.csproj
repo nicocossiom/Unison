@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- .NET gets its own build: netstandard2.0 needs Microsoft.Bcl.AsyncInterfaces, which .NET apps prune. -->
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <RootNamespace>Unison.Machine</RootNamespace>
+    <Description>A computer as the driver and the host see it: the host's contract, starting programs, network faults, screen sharing and the machine's load. Shipped inside the driver's package.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unison.Driver" />
+    <InternalsVisibleTo Include="Unison.Host" />
+    <InternalsVisibleTo Include="Unison.Host.Core" />
+    <InternalsVisibleTo Include="Unison.Host.Platform.Windows" />
+    <InternalsVisibleTo Include="Unison.Server" />
+    <InternalsVisibleTo Include="Unison.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
+    <!-- The stacks of a failed test's apps. -->
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.2.751201" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <!-- The Windows version, read from the registry. -->
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../protocol/Unison.Protocol.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,319 @@
+<UserControl
+  xmlns="https://github.com/avaloniaui"
+  xmlns:loc="using:Unison.Studio.Localization"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:vm="using:Unison.Studio.ViewModels"
+  xmlns:c="using:Unison.Client"
+  xmlns:v="using:Unison.Studio.Views"
+  x:Class="Unison.Studio.Views.AdminView"
+  x:DataType="vm:AdminViewModel"
+>
+  <UserControl.DataTemplates>
+    <!-- Each option of the configuration, by its type. -->
+    <DataTemplate DataType="vm:SwitchSetting">
+      <StackPanel Classes="setting" IsVisible="{Binding Shown}">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Text="{Binding Title}" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding Value}" OnContent="" OffContent="" VerticalAlignment="Center" Margin="16,0,0,0"
+                        AutomationProperties.Name="{Binding Title}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0" IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <PathIcon Data="{StaticResource Icon.Warning}" Classes="small fail" VerticalAlignment="Top" />
+          <TextBlock Classes="error small" TextWrapping="Wrap" Text="{Binding Warning}" MaxWidth="640" />
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:TextSetting">
+      <StackPanel Classes="setting" Spacing="4" IsVisible="{Binding Shown}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{Binding Title}" />
+          <TextBlock Classes="muted small" Text="{x:Static loc:UiText.AfterARestart}" IsVisible="{Binding Restart}" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" />
+        <Grid Margin="0,4,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="520" />
+          </Grid.ColumnDefinitions>
+          <TextBox Text="{Binding Value}" PlaceholderText="{Binding Placeholder}" AutomationProperties.Name="{Binding Title}" />
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:NumberSetting">
+      <StackPanel Classes="setting" Spacing="4" IsVisible="{Binding Shown}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="{Binding Title}" />
+          <TextBlock Classes="muted small" Text="{x:Static loc:UiText.AfterARestart}" IsVisible="{Binding Restart}" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" />
+        <NumericUpDown Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" FormatString="0" Increment="1" Width="170"
+                       HorizontalAlignment="Left" AutomationProperties.Name="{Binding Title}" Margin="0,4,0,0" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:ChoiceSetting">
+      <StackPanel Classes="setting" Spacing="4" IsVisible="{Binding Shown}">
+        <TextBlock Text="{Binding Title}" />
+        <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" />
+        <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Value}" MinWidth="170" AutomationProperties.Name="{Binding Title}" Margin="0,4,0,0" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:ListSetting">
+      <StackPanel Classes="setting" Spacing="4" IsVisible="{Binding Shown}">
+        <TextBlock Text="{Binding Title}" />
+        <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" />
+        <ItemsControl ItemsSource="{Binding Entries}" Margin="0,4,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:ListEntry">
+              <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MaxWidth="480" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Text="{Binding Value}" PlaceholderText="{Binding Placeholder}" />
+                <Button Grid.Column="1" Classes="icon" Margin="6,0,0,0" Command="{Binding RemoveCommand}" ToolTip.Tip="{x:Static loc:UiText.Remove}">
+                  <PathIcon Data="{StaticResource Icon.Close}" Classes="small" />
+                </Button>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="link" HorizontalAlignment="Left" Command="{Binding AddCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.Add}" Classes="small" />
+            <TextBlock Text="{Binding AddText}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="vm:ItemsSetting">
+      <StackPanel Classes="setting" Spacing="6" IsVisible="{Binding Shown}">
+        <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding Description}" />
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:SettingItem">
+              <Border Classes="inset" Margin="0,0,0,8" Padding="0">
+                <StackPanel>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,10" Command="{Binding ToggleCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{StaticResource Icon.ChevronRight}" Classes="small muted" IsVisible="{Binding !Open}" />
+                        <PathIcon Data="{StaticResource Icon.ChevronDown}" Classes="small muted" IsVisible="{Binding Open}" />
+                        <TextBlock Text="{Binding Header}" FontWeight="SemiBold" />
+                      </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="icon" Margin="0,0,8,0" Command="{Binding RemoveCommand}" ToolTip.Tip="{x:Static loc:UiText.RemovePressTwice}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="error small" Text="{x:Static loc:UiText.PressAgainToRemove}" IsVisible="{Binding ConfirmingRemove}" VerticalAlignment="Center" />
+                        <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Fields}" Margin="40,0,16,12" IsVisible="{Binding Open}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Classes="link" HorizontalAlignment="Left" Command="{Binding AddCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Data="{StaticResource Icon.Add}" Classes="small" />
+            <TextBlock Text="{Binding AddText}" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <UserControl.Styles>
+    <Style Selector="StackPanel.setting">
+      <Setter Property="Margin" Value="0,8,0,10" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid Classes="page" Classes.narrow="{Binding Main.IsNarrow}" RowDefinitions="Auto,Auto,*">
+    <StackPanel Classes="header">
+      <TextBlock Classes="title" Text="{Binding Main.Current.DisplayName, StringFormat={x:Static loc:UiText.ServerFormat}, FallbackValue='Server'}" />
+    </StackPanel>
+
+    <WrapPanel Grid.Row="1" Margin="0,16,0,16">
+      <RadioButton Classes="tab" GroupName="admin" Tag="{StaticResource Icon.People}" Content="{x:Static loc:UiText.People}" Command="{Binding ShowSectionCommand}" CommandParameter="people"
+                   IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=people, Mode=OneWay}" />
+      <RadioButton Name="AdminSettings" Classes="tab" GroupName="admin" Tag="{StaticResource Icon.Settings}" Content="{x:Static loc:UiText.Settings}" Command="{Binding ShowSectionCommand}" CommandParameter="settings"
+                   IsChecked="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=settings, Mode=OneWay}" />
+    </WrapPanel>
+
+    <ScrollViewer Grid.Row="2">
+      <StackPanel Spacing="16">
+        <!-- ===== People ===== -->
+        <StackPanel Spacing="16" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=people}">
+          <Border Classes="card" IsVisible="{Binding Main.Info.Local, FallbackValue=False}">
+            <Grid ColumnDefinitions="Auto,*">
+              <PathIcon Data="{StaticResource Icon.Lock}" Classes="muted" Margin="0,0,12,0" VerticalAlignment="Top" />
+              <TextBlock Grid.Column="1" Classes="muted" TextWrapping="Wrap"
+                         Text="{x:Static loc:UiText.ThisServerTakesConnectionsFromItsOwn}" />
+            </Grid>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding !Main.Info.Local, FallbackValue=False}">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="heading" Text="{x:Static loc:UiText.People}" VerticalAlignment="Center" />
+                  <Button Classes="help" ToolTip.Tip="{x:Static loc:UiText.AdminChangesTheServerItsPeopleAnd}">
+                    <PathIcon Data="{StaticResource Icon.Help}" Classes="small" />
+                  </Button>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Classes="muted small" VerticalAlignment="Center" Text="{Binding Connected}" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding People}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:PersonRow">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,6">
+                      <Panel Margin="0,0,12,0" VerticalAlignment="Center">
+                        <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource AccentSoft}">
+                          <TextBlock Text="{Binding Initial}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Classes="dot pass" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsVisible="{Binding Online}" ToolTip.Tip="{x:Static loc:UiText.ConnectedNow}" />
+                      </Panel>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                          <TextBlock Classes="muted small" Text="{x:Static loc:UiText.You}" IsVisible="{Binding IsMe}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Classes="muted small" Text="{Binding Seen}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <ComboBox Grid.Column="2" ItemsSource="{Binding $parent[UserControl].((vm:AdminViewModel)DataContext).RoleChoices}" SelectedItem="{Binding Role}"
+                                MinWidth="120" VerticalAlignment="Center" ToolTip.Tip="{Binding Role.Description}" />
+                      <Button Grid.Column="3" Classes="icon" Margin="6,0,0,0" Command="{Binding NewPasswordCommand}" ToolTip.Tip="{x:Static loc:UiText.NewPassword}">
+                        <PathIcon Data="{StaticResource Icon.Key}" Classes="small" />
+                      </Button>
+                      <Button Grid.Column="4" Classes="icon" Command="{Binding $parent[UserControl].((vm:AdminViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="{x:Static loc:UiText.RemovePressTwice}">
+                        <PathIcon Data="{StaticResource Icon.Delete}" Classes="small fail" />
+                      </Button>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="error small" IsVisible="{Binding Removing, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         Text="{Binding Removing.Name, StringFormat={x:Static loc:UiText.RemoveFormat}, FallbackValue=''}" />
+            </StackPanel>
+          </Border>
+
+          <Border Classes="card" IsVisible="{Binding !Main.Info.Local, FallbackValue=False}">
+            <StackPanel Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+              <TextBlock Classes="heading" Text="{x:Static loc:UiText.AddPerson}" IsVisible="{Binding !ChangingPassword}" />
+              <TextBlock Classes="heading" Text="{Binding NewName, StringFormat={x:Static loc:UiText.PasswordFormat}}" IsVisible="{Binding ChangingPassword}" />
+              <TextBox PlaceholderText="{x:Static loc:UiText.Name}" Text="{Binding NewName}" IsVisible="{Binding !ChangingPassword}" />
+              <TextBox PlaceholderText="{x:Static loc:UiText.Password12CharactersOrMore}" PasswordChar="•" Text="{Binding NewPassword}" />
+              <StackPanel Spacing="4" IsVisible="{Binding !ChangingPassword}">
+                <ComboBox ItemsSource="{Binding RoleChoices}" SelectedItem="{Binding NewRole}" MinWidth="160" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding NewRole.Description}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary" Command="{Binding SaveUserCommand}">
+                  <Panel>
+                    <TextBlock Text="{x:Static loc:UiText.Add}" IsVisible="{Binding !ChangingPassword}" />
+                    <TextBlock Text="{x:Static loc:UiText.SetPassword}" IsVisible="{Binding ChangingPassword}" />
+                  </Panel>
+                </Button>
+                <Button Classes="ghost" Content="{x:Static loc:UiText.Cancel}" Command="{Binding ClearFormCommand}" IsVisible="{Binding ChangingPassword}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- ===== Settings: the configuration as forms or JSON ===== -->
+        <StackPanel Spacing="12" IsVisible="{Binding Section, Converter={x:Static v:Is.Equal}, ConverterParameter=settings}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="340" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox Name="SettingsSearch" HorizontalAlignment="Stretch" PlaceholderText="{x:Static loc:UiText.SearchSettings}" Text="{Binding Settings.Search}"
+                     IsVisible="{Binding !Settings.AsText}">
+              <TextBox.InnerLeftContent>
+                <PathIcon Data="{StaticResource Icon.Search}" Classes="small muted" Margin="8,0,0,0" />
+              </TextBox.InnerLeftContent>
+            </TextBox>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+              <RadioButton Name="AsForms" Classes="tab" GroupName="settingsView" Content="{x:Static loc:UiText.Forms}" IsChecked="{Binding !Settings.AsText}" />
+              <RadioButton Name="AsJson" Classes="tab" GroupName="settingsView" Content="JSON" IsChecked="{Binding Settings.AsText}" />
+            </StackPanel>
+          </Grid>
+
+          <!-- Forms, by group. -->
+          <StackPanel Spacing="16" IsVisible="{Binding !Settings.AsText}">
+            <ItemsControl ItemsSource="{Binding Settings.Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:SettingGroup">
+                  <Border Classes="card" Margin="0,0,0,16" IsVisible="{Binding Shown}">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="heading" Text="{Binding Name}" Margin="0,0,0,6" />
+                      <ItemsControl ItemsSource="{Binding Fields}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted" IsVisible="{Binding Settings.NothingFound}" Text="{x:Static loc:UiText.NoSettingMatches}" />
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !Main.Info.Local, FallbackValue=False}">
+              <PathIcon Data="{StaticResource Icon.Shield}" Classes="pass" VerticalAlignment="Top" Margin="0,2,12,0" />
+              <TextBlock Grid.Column="1" Classes="muted small" TextWrapping="Wrap"
+                         Text="{x:Static loc:UiText.AlwaysOnTlsWithACheckedCertificate}" />
+            </Grid>
+          </StackPanel>
+
+          <!-- The same configuration as JSON. -->
+          <StackPanel Spacing="8" IsVisible="{Binding Settings.AsText}">
+            <v:JsonEditor Name="JsonText" Height="480" Text="{Binding Settings.Text}" Schema="{Binding Settings.Schema}"
+                          Local="{Binding Settings.Local}" Problems="{Binding Settings.Problems}" />
+            <ItemsControl ItemsSource="{Binding Settings.Problems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:JsonProblem">
+                  <Button Classes="ghost" Padding="6,3" Click="GoToProblem" Tag="{Binding Line}" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <PathIcon Data="{StaticResource Icon.Fail}" Classes="small fail" />
+                      <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted small" Text="{x:Static loc:UiText.CtrlSpaceSuggestsOptionsPointAtA}"
+                       IsVisible="{Binding Settings.TextRight}" />
+          </StackPanel>
+
+          <!-- Weakening security is confirmed after reading what it exposes. -->
+          <Border Classes="inset" Background="{DynamicResource FailSoft}" IsVisible="{Binding Settings.Confirming}">
+            <StackPanel Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <PathIcon Data="{StaticResource Icon.Warning}" Classes="fail" />
+                <TextBlock FontWeight="SemiBold" Text="{x:Static loc:UiText.ThisWeakensTheServerSSecurity}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Settings.Warnings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="x:String">
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="primary" Content="{x:Static loc:UiText.KeepItSafe}" Command="{Binding Settings.KeepSafeCommand}" />
+                <Button Name="SaveAnyway" Classes="danger" Content="{x:Static loc:UiText.SaveAnyway}" Command="{Binding Settings.ConfirmSaveCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Settings.Changed}">
+            <Button Name="SaveSettings" Classes="primary" Content="{x:Static loc:UiText.Save}" Command="{Binding Settings.SaveCommand}" IsEnabled="{Binding !Settings.Confirming}" />
+            <Button Classes="ghost" Content="{x:Static loc:UiText.DiscardChanges}" Command="{Binding Settings.DiscardCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>
