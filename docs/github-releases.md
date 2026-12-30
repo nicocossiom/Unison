@@ -1,6 +1,8 @@
 # Windows releases
 
-The [Unison workflow](../.github/workflows/unison.yml) builds the Windows desktop, packaging and test projects and runs the fast and timeline tests on pull requests and pushes to main. It targets Windows x64 for distribution. The portable Avalonia Host has limited desktop control outside Windows and has not been validated on macOS.
+The [Unison workflow](../.github/workflows/unison.yml) builds the Windows desktop, packaging and test projects and runs the fast and timeline tests on pull requests and pushes to develop and main. It targets Windows x64 for distribution. The portable Avalonia Host has limited desktop control outside Windows and has not been validated on macOS.
+
+Start work on a branch off develop. Both protected branches require a pull request and the `verify` check. Only develop can merge into main.
 
 ## Rehearse a release
 
@@ -19,7 +21,7 @@ Extract ZIPs with their directory structure intact. Run `unison.exe --version` o
 ## Publish
 
 1. Bump Studio's project version for each release. Update changed components and their dependent packages, including Testing and Templates when the driver or runtime changes. Keep the driver's RuntimeVersion aligned with the runtime project.
-2. Run the rehearsal on the intended commit. Push a stable tag matching Studio's version, for example `v0.1.0`, on that commit. Only a tag push publishes.
-3. The workflow builds from the tag, tests the Loader with both archives, then uploads downloads to a draft release. It pushes the eight NuGet packages in dependency order and publishes the draft once the pushes succeed. Existing package versions are skipped. Never reuse a version for different contents. If publishing fails, check for partially published packages before retrying.
+2. Run the rehearsal on develop. Open a pull request from develop to main. Merging this PR starts the release. The workflow derives the tag from Studio's version, for example `v0.1.0`.
+3. The workflow builds from the merge commit, tests the Loader with both archives, then uploads downloads to a draft release. It pushes the eight NuGet packages in dependency order and publishes the draft once the pushes succeed. Existing package versions are skipped. Never reuse a version for different contents. If publishing fails, check for partially published packages before retrying.
 
-The build uses the workflow token. No personal publishing token is needed. The NuGet source is `https://nuget.pkg.github.com/nicocossiom/index.json`. Grant consuming repositories Actions read access to the private packages and set `packages: read` in their workflows. For local restores, use a classic personal access token with `read:packages` in user-level NuGet settings. Keep credentials out of the checkout. See [GitHub's NuGet guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).
+The build uses the workflow token. No personal publishing token is needed. GitHub Packages access is separate from repository visibility. The NuGet source is `https://nuget.pkg.github.com/nicocossiom/index.json`. Grant consuming repositories Actions read access to the private packages and set `packages: read` in their workflows. For local restores, use a classic personal access token with `read:packages` in user-level NuGet settings. Keep credentials out of the checkout. See [GitHub's NuGet guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).

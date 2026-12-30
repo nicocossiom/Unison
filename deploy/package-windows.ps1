@@ -21,9 +21,6 @@ function Get-ComponentVersion([string]$Project) {
     return $version
 }
 $version = Get-ComponentVersion 'src/apps/Studio/Desktop/Unison.Studio.Desktop.csproj'
-if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
-    throw "Expected tag v$version for this Studio version."
-}
 $runtime = Get-ComponentVersion 'src/endpoint/Runtime.WinForms/Unison.Runtime.WinForms.csproj'
 $out = Join-Path $root 'artifacts/distribution'
 $downloads = Join-Path $out 'downloads'
@@ -31,6 +28,7 @@ $packages = Join-Path $out 'packages'
 $cli = Join-Path $root 'artifacts/standalone-cli'
 if ((Test-Path $out) -or (Test-Path $cli)) { throw 'Use a fresh build directory.' }
 New-Item -ItemType Directory -Path $downloads,$packages,$cli | Out-Null
+Set-Content "$packages/tag.txt" "v$version" -Encoding ascii
 
 # Pin the exact archives shipped with this build, including the runner's SDK-specific output.
 $archives = @(& "$PSScriptRoot/pack-runtime.ps1" -Output "$root/artifacts/runtime")
@@ -61,9 +59,9 @@ try {
 
     dotnet run --project build/Package -c Release
     Copy-Item 'artifacts/studio/Unison.Studio-Setup.exe','artifacts/host/Unison.Host-Setup.exe' $downloads
-    # Studio merges CLI and UI files. Publish CLI separately so its ZIP contains no Studio files.
-    dotnet publish src/apps/Cli -c Release -f net10.0 -r win-x64 --self-contained -p:DebugType=none -o $cli
-    Copy-Item 'artifacts/studio/staging/app/server' "$cli/server" -Recurse
+    # Reuse the native command line that passed the packager's version check.
+    $app = Join-Path $root 'artifacts/studio/staging/app'
+    Copy-Item "$app/unison.exe","$app/renderer","$app/server" $cli -Recurse
     foreach ($required in 'unison.exe','renderer/net48/FormRenderer.exe','renderer/net10.0-windows/FormRenderer.exe',
         'server/Unison.Server.exe','server/host/Unison.Host.exe','server/host-avalonia/Unison.Host.Avalonia.exe') {
         if (!(Test-Path "$cli/$required")) { throw "Missing $required" }
