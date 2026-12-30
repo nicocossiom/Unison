@@ -1,6 +1,6 @@
 # Windows releases
 
-The [Unison workflow](../.github/workflows/unison.yml) builds the solution and runs the fast and timeline tests on pull requests and pushes to main. It targets Windows x64 for distribution. The portable Avalonia Host has limited desktop control outside Windows and has not been validated on macOS.
+The [Unison workflow](../.github/workflows/unison.yml) builds the Windows desktop, packaging and test projects and runs the fast and timeline tests on pull requests and pushes to main. It targets Windows x64 for distribution. The portable Avalonia Host has limited desktop control outside Windows and has not been validated on macOS.
 
 ## Rehearse a release
 
